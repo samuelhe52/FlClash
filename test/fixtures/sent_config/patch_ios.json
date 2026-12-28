@@ -1,0 +1,31 @@
+{
+  "allowLan": true,
+  "mixedPort": 7899,
+  "mode": "global",
+  "logLevel": "debug",
+  "externalController": "",
+  "secret": "sample",
+  "externalControllerCors": {
+    "allowOrigins": [
+      "*"
+    ],
+    "allowPrivateNetwork": true
+  },
+  "hostCredential": "host:secret",
+  "authentication": [
+    "user:pass"
+  ],
+  "geoAutoUpdate": true,
+  "geoUpdateInterval": 24,
+  "geoxUrl": {
+    "mmdb": "https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geoip.metadb",
+    "asn": "https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/GeoLite2-ASN.mmdb",
+    "geosite": "https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geosite.dat"
+  },
+  "options": {
+    "testUrl": "https://a.test/generate_204",
+    "skipCertVerify": false,
+    "delayTestTimeout": 8000,
+    "mitmCapture": false
+  }
+}
