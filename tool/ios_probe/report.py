@@ -17,7 +17,7 @@ def packet_metrics(row):
         times = row.get(field)
         if not times:
             continue
-        if invalid and (field == 'udpMs' or not ('udpMs' in row or 'udpReadyMs' in row)):
+        if invalid and field == 'udpMs':
             continue
         arrived = [n for n in times if n >= 0]
         data[loss] = [100 * (len(times) - len(arrived)) / len(times)]
@@ -75,8 +75,17 @@ def mismatched(a, b):
 
 def compare(rows):
     groups = defaultdict(list)
+    candidates = []
+    simulator = rows[0]['platform'] == 'simulator'
+    first, second = ('concord', 'mihomo') if simulator else ('FlClash', 'Clash Mi')
     for row in rows:
+        if 'failure' not in row:
+            failed = next((s for s in row.get('samples', []) if s['status'] != 'ok'), None)
+            if failed:
+                row = dict(row, failure=failed['kind'] + '.' + failed['status'])
         groups[row['client']].append(row)
+        if row['client'] in (first, second):
+            candidates.append(row)
     aggregate = {}
     for client, runs in groups.items():
         data, failures = defaultdict(list), Counter()
@@ -103,10 +112,7 @@ def compare(rows):
                                  metrics={k: dict(p50=median(v), p95=percentile(v, .95)) for k, v in data.items()})
     if 'phase' in rows[0]:
         return dict(clients=aggregate)
-    simulator = rows[0]['platform'] == 'simulator'
-    first, second = ('concord', 'mihomo') if simulator else ('FlClash', 'Clash Mi')
     paired, excluded = defaultdict(list), []
-    candidates = [r for r in rows if r['client'] in (first, second)]
     for start in range(0, len(candidates), 2):
         pair = candidates[start:start + 2]
         if len(pair) != 2 or pair[0]['client'] == pair[1]['client']:

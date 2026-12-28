@@ -84,11 +84,12 @@ private func runTrial(_ mode: Mode, _ link: Link, _ network: String, _ cfg: JSON
                 row["ipv6Exit"] = true
             } else { row["ipv6Exit"] = "notConfigured" }
             guard let mesh = cfg["mesh"] as? JSON else { throw Failure("missingMeshServices") }
-            try routes(mesh, 0, &row)
             if let local = cfg["local"] as? JSON {
                 guard try Endpoint(local).fresh().status == 0 else { throw Failure("lanExit") }
                 row["lanExit"] = true
             } else { row["lanExit"] = "notConfigured" }
+            try checkPath()
+            try routes(mesh, 0, &row)
             try checkPath()
         case .active:
             let start = instant()

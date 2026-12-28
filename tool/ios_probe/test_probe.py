@@ -1,4 +1,9 @@
+import contextlib
 import ctypes as c
+import json
+import socket
+import socketserver
+import threading
 from pathlib import Path
 import subprocess
 import sys
@@ -20,10 +25,23 @@ class ProtocolTests(unittest.TestCase):
         runs[5]['meshPath'] = 'relay'
         runs[8]['samples'].append(dict(kind='reused', status='timeout'))
         result = report.compare(runs)
-        self.assertEqual([e['reason'] for e in result['excluded']], ['failedTrial', 'thermalChange', 'meshPath'])
+        self.assertEqual([e['reason'] for e in result['excluded']],
+                         ['failedTrial', 'thermalChange', 'meshPath', 'failedTrial'])
         self.assertEqual(result['clients']['concord']['failedTrials'], 1)
         self.assertEqual(result['clients']['mihomo']['timeouts'], 1)
-        self.assertEqual(result['paired']['fresh.firstMs'], dict(n=5, median=-1, iqr=2))
+        self.assertEqual(result['paired']['fresh.firstMs'], dict(n=4, median=0, iqr=2))
+
+    def test_mixed_fresh_requests_disqualify_legacy_trial(self):
+        run = dict(client='concord', platform='simulator', samples=[
+            dict(kind='fresh', status='ok', firstMs=1),
+            dict(kind='fresh', status='timeout')])
+        other = dict(client='mihomo', platform='simulator', samples=[dict(kind='fresh', status='ok', firstMs=3)])
+        result = report.compare([run, other])
+        self.assertEqual(result['clients']['concord']['failedTrials'], 1)
+        self.assertEqual(result['clients']['concord']['timeouts'], 1)
+        self.assertNotIn('fresh.firstMs', result['clients']['concord']['metrics'])
+        self.assertEqual(result['excluded'], [dict(pair=0, reason='failedTrial')])
+        self.assertNotIn('fresh.firstMs', result['paired'])
 
     def test_route_timings_and_partial_outcomes_survive_aggregation(self):
         common = dict(platform='phone', network='wifi', mode='routes', tcpName='ok', systemDNS=True,
@@ -64,9 +82,11 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(client['metrics']['lossPct']['p50'], 100)
         self.assertEqual(client['routes']['magicDNSv6'], {'noData': 1})
         row.pop('udpMs')
+        row['coldUdpMs'] = [-1, -1]
         row['failure'] = 'udp.transport'
         client = next(iter(report.summary([row]).values()))['clients']['concord']
-        self.assertNotIn('coldLossPct', client['metrics'])
+        self.assertEqual(client['metrics']['coldLossPct']['p50'], 100)
+        self.assertNotIn('lossPct', client['metrics'])
 
     @unittest.skipUnless(sys.platform == 'darwin', 'Swift toolchain')
     def test_swift_route_propagation_and_locked_energy(self):
@@ -109,6 +129,66 @@ class TransportTests(unittest.TestCase):
         cls.client.request.argtypes = [c.c_void_p, c.c_char_p, c.c_int, c.c_int, c.c_char_p, c.c_char_p,
                                        c.c_char_p, c.c_int, c.c_int]
         cls.client.request.restype = Timing
+
+    def test_route_outages_retain_independent_proofs(self):
+        class IPv6(socketserver.TCPServer):
+            address_family = socket.AF_INET6
+
+        class Echo(socketserver.BaseRequestHandler):
+            def handle(self):
+                self.request.sendall(self.request.recv(24, socket.MSG_WAITALL))
+
+        class UdpEcho(socketserver.BaseRequestHandler):
+            def handle(self):
+                data, sock = self.request
+                sock.sendto(data, self.client_address)
+
+        class NoEcho(socketserver.BaseRequestHandler):
+            def handle(self):
+                self.request.recv(24, socket.MSG_WAITALL)
+
+        @contextlib.contextmanager
+        def serve(server):
+            with server:
+                worker = threading.Thread(target=server.serve_forever, args=(0.05,))
+                worker.start()
+                try:
+                    yield server.server_address[1]
+                finally:
+                    server.shutdown()
+                    worker.join()
+
+        root = Path(__file__).parent
+        with tempfile.TemporaryDirectory() as tmp:
+            obj, binary = Path(tmp) / 'native.o', Path(tmp) / 'routes'
+            subprocess.run(['xcrun', '--sdk', 'macosx', 'clang', '-Wno-deprecated-declarations', '-c',
+                            root / 'App/Native.c', '-o', obj], check=True)
+            subprocess.run(['xcrun', '--sdk', 'macosx', 'swiftc', '-import-objc-header', root / 'App/Native.h',
+                            root / 'App/Trial.swift', root / 'TestRoutes.swift', obj, '-framework', 'Security',
+                            '-o', binary], check=True)
+            local = ('127.0.0.1', 0)
+            with (serve(socketserver.TCPServer(local, Echo)) as port, serve(IPv6(('::1', port), Echo)),
+                  serve(socketserver.TCPServer(local, NoEcho)) as broken, socket.socket(type=socket.SOCK_DGRAM) as silent):
+                silent.bind(local)
+                result = subprocess.check_output([binary, str(port), str(silent.getsockname()[1]), str(broken),
+                                                  'localhost'], timeout=8)
+                with serve(socketserver.UDPServer(local, UdpEcho)) as udp:
+                    mismatch = json.loads(subprocess.check_output([binary, str(port), str(udp), str(port),
+                                                                   '::1'], timeout=8))
+        self.assertEqual(mismatch['failure'], 'systemDNS')
+        self.assertEqual([mismatch.get(k) for k in ('systemDNS', 'tcpName', 'tcpIPv4', 'tcpIPv6', 'subnet', 'lan')],
+                         [False, 'dns', 'ok', 'ok', True, True])
+        self.assertEqual(report.packet_metrics(mismatch)['lossPct'], [0])
+        row = json.loads(result)
+        self.assertEqual(row['failure'], 'udp.timeout')
+        self.assertEqual(row['coldUdpMs'], [-1])
+        self.assertEqual(row['udpMs'], [-1])
+        self.assertEqual([row[k] for k in ('tcpIPv4', 'tcpIPv6', 'tcpName', 'subnet', 'lan')],
+                         ['ok', 'ok', 'ok', 'echo', True])
+        result = report.compare([dict(row, platform='phone', client='FlClash')])['clients']['FlClash']
+        self.assertEqual(result['routes']['subnet'], {'echo': 1})
+        self.assertEqual(result['metrics']['lossPct']['p50'], 100)
+        self.assertEqual(result['metrics']['coldLossPct']['p50'], 100)
 
     def test_keepalive_exact_payload_and_route_guards(self):
         with endpoint.serve() as cfg:

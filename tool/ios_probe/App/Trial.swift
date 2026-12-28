@@ -47,41 +47,40 @@ struct Endpoint {
 }
 
 private func packets(_ host: String, _ port: Int32, _ socks: Int32, _ expected: String, _ count: Int,
-                     _ output: inout JSON) throws {
+                     _ output: inout JSON) throws -> Bool {
     var times = [Double](repeating: -1, count: count)
     var first = -1.0
     let status = datagrams(host, port, socks, expected, Int32(count), &times, &first)
-    if status == 0 || status == 2 {
-        if first >= 0 { output["udpFirstMs"] = first }
-        output["udpMs"] = times
-    }
-    guard status == 0 else { throw Failure(["", "udp.transport", "udp.timeout", "udp.exit"][Int(status)]) }
+    guard status == 0 || status == 2 else { throw Failure(status == 3 ? "udp.exit" : "udp.transport") }
+    if first >= 0 { output["udpFirstMs"] = first }
+    output["udpMs"] = times
+    return status == 0
 }
 
-func routes(_ input: JSON, _ socks: Int, _ output: inout JSON) throws {
+func routes(_ input: JSON, _ socks: Int, _ output: inout JSON, packetsPerWindow: Int = 100) throws {
     let name = try validated(input, "peer"), ip = try validated(input, "ip")
-    let port = try portNumber(input, "port")
+    let port = try portNumber(input, "port"), udpPort = try portNumber(input, "udpPort")
     let banner = input["banner"] as? Bool == true
-    if socks == 0 {
-        guard resolves(name, ip) else { throw Failure("systemDNS") }
-        output["systemDNS"] = true
+    let ipv6 = input["ipv6"] == nil ? nil : try validated(input, "ipv6")
+    var destinations = [(String, String, Int32)]()
+    for key in socks > 0 ? ["subnet"] : ["subnet", "lan"] {
+        guard input[key] != nil else { output[key] = "notConfigured"; continue }
+        destinations.append((key, try validated(input, key), try portNumber(input, key + "Port")))
     }
-    let udpPort = try portNumber(input, "udpPort")
+    let nameMatches = socks != 0 || resolves(name, ip)
+    if socks == 0 { output["systemDNS"] = nameMatches }
     let udpStart = instant()
-    do {
-        defer {
-            output["coldWindowMs"] = instant() - udpStart
-            if let cold = output.removeValue(forKey: "udpMs") as? [Double] {
-                output["coldUdpMs"] = cold
-                output["coldLost"] = cold.filter { $0 < 0 }.count
-                output["udpReadyMs"] = output.removeValue(forKey: "udpFirstMs")
-            }
-        }
-        let coldCount = input["discoveryFirst"] as? Bool == false ? 300 : 100
-        try packets(ip, udpPort, Int32(socks), "", coldCount, &output)
+    let coldCount = input["discoveryFirst"] as? Bool == false ? 300 : packetsPerWindow
+    let coldOK = try packets(ip, udpPort, Int32(socks), "", coldCount, &output)
+    output["coldWindowMs"] = instant() - udpStart
+    if let cold = output.removeValue(forKey: "udpMs") as? [Double] {
+        output["coldUdpMs"] = cold
+        output["coldLost"] = cold.filter { $0 < 0 }.count
+        output["udpReadyMs"] = output.removeValue(forKey: "udpFirstMs")
     }
-    var failed: String?
-    for (key, address) in [("tcpIPv4", ip), ("tcpIPv6", input["ipv6"] as? String), ("tcpName", name)] {
+    var failed: String? = nameMatches ? nil : "systemDNS"
+    for (key, address) in [("tcpIPv4", ip), ("tcpIPv6", ipv6), ("tcpName", name)] {
+        if key == "tcpName" && !nameMatches { output[key] = "dns"; continue }
         guard let address else { output[key] = "notConfigured"; continue }
         let start = instant()
         let result = tcp_check(address, port, Int32(socks), banner)
@@ -89,15 +88,19 @@ func routes(_ input: JSON, _ socks: Int, _ output: inout JSON) throws {
         if result != 0 { failed = failed ?? key }
         output[key] = ["ok", "connect", "echo"][Int(result)]
     }
-    try packets(ip, udpPort, Int32(socks), "", 100, &output)
-    if let failed { throw Failure(failed) }
-    for key in socks > 0 ? ["subnet"] : ["subnet", "lan"] {
-        guard let target = input[key] as? String else { output[key] = "notConfigured"; continue }
-        let port = try portNumber(input, key + "Port")
-        let result = tcp_check(target, port, Int32(socks), input[key + "Banner"] as? Bool == true)
-        guard result == 0 else { throw Failure(key + (result == 1 ? ".connect" : ".echo")) }
-        output[key] = true
+    let steadyOK = try packets(ip, udpPort, Int32(socks), "", packetsPerWindow, &output)
+    for (key, target, targetPort) in destinations {
+        let result = tcp_check(target, targetPort, Int32(socks), input[key + "Banner"] as? Bool == true)
+        if result == 0 {
+            output[key] = true
+        } else {
+            let reason = result == 1 ? "connect" : "echo"
+            output[key] = reason
+            failed = failed ?? key + "." + reason
+        }
     }
+    guard coldOK && steadyOK else { throw Failure("udp.timeout") }
+    if let failed { throw Failure(failed) }
 }
 
 private let failures = ["ok", "connect", "timeout", "tls", "io", "http", "wrongExit"]
@@ -136,7 +139,7 @@ func benchmark(_ endpoint: Endpoint, quick: Bool, _ output: inout JSON,
     for _ in 0..<repetitions {
         let t = endpoint.fresh()
         samples.append(sample(t, "fresh"))
-        if t.status == 6 { throw Failure("wrongExit") }
+        guard t.status == 0 else { throw Failure("fresh." + failures[Int(t.status)]) }
     }
     let stream = channel()
     defer { dispose(stream) }
@@ -149,7 +152,8 @@ func benchmark(_ endpoint: Endpoint, quick: Bool, _ output: inout JSON,
         guard t.status == 0 else { throw Failure("reuse." + failures[Int(t.status)]) }
     }
     try guardPath()
-    try packets(endpoint.host, endpoint.port, endpoint.socks, endpoint.expected, quick ? 5 : 100, &output)
+    guard try packets(endpoint.host, endpoint.port, endpoint.socks, endpoint.expected, quick ? 5 : 100, &output)
+    else { throw Failure("udp.timeout") }
     var downloaded = 0, uploaded = 0
     for upload in [false, true] {
         for concurrency in [1, 4] {
