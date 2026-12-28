@@ -48,8 +48,10 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
     super.initState();
     ref.listenManual(iconSetsProvider, (_, _) => _refreshResources());
     ref.listenManual(clashProvidersProvider, (_, _) => _refreshResources());
-    ref.listenManual(scriptsProvider, (_, _) => _refreshResources());
-    ref.listenManual(mitmModulesProvider, (_, _) => _refreshResources());
+    if (!system.isIOS) {
+      ref.listenManual(scriptsProvider, (_, _) => _refreshResources());
+      ref.listenManual(mitmModulesProvider, (_, _) => _refreshResources());
+    }
     unawaited(_load());
   }
 
@@ -57,8 +59,8 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
     await Future.wait<Object>([
       ref.read(iconSetsProvider.future),
       ref.read(clashProvidersProvider.future),
-      ref.read(scriptsProvider.future),
-      ref.read(mitmModulesProvider.future),
+      if (!system.isIOS) ref.read(scriptsProvider.future),
+      if (!system.isIOS) ref.read(mitmModulesProvider.future),
     ]).catchError((Object _) => const <Object>[]);
     if (!mounted) {
       return;
@@ -86,15 +88,19 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
           in ref.read(clashProvidersProvider).value ?? <ClashProvider>[])
         if (provider.isRemote) provider,
     ],
-    scripts: [
-      for (final script in ref.read(scriptsProvider).value ?? <Script>[])
-        if (script.url != null) script,
-    ],
-    modules: [
-      for (final module
-          in ref.read(mitmModulesProvider).value ?? <MitmModule>[])
-        if (module.isRemote) module,
-    ],
+    scripts: system.isIOS
+        ? const []
+        : [
+            for (final script in ref.read(scriptsProvider).value ?? <Script>[])
+              if (script.url != null) script,
+          ],
+    modules: system.isIOS
+        ? const []
+        : [
+            for (final module
+                in ref.read(mitmModulesProvider).value ?? <MitmModule>[])
+              if (module.isRemote) module,
+          ],
   );
 
   void _refreshResources() {

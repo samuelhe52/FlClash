@@ -609,7 +609,7 @@ final class EnabledMitmModulesProvider
 }
 
 String _$enabledMitmModulesHash() =>
-    r'32dd685bcb4669d943d05013d82c4035feaa050f';
+    r'8fea3f21b0ddabbf612830af26b3ab57e40bc6f9';
 
 @ProviderFor(mitmModuleNetworkChanges)
 final mitmModuleNetworkChangesProvider = MitmModuleNetworkChangesFamily._();

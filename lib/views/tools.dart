@@ -100,7 +100,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       if (navigation.isNotEmpty)
         generateSection(items: navigation.map(_buildNavigationMenuItem)),
       _getCoreList(),
-      const MitmSection(),
+      if (!system.isIOS) const MitmSection(),
       _getSettingList(),
       _getOtherList(developerMode),
     ];

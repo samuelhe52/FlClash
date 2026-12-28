@@ -11,7 +11,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'requests_memory.dart';
 
-bool httpCapturing(PatchClashConfig state) => state.mitm.capturesHttp;
+bool httpCapturing(PatchClashConfig state) =>
+    !system.isIOS && state.mitm.capturesHttp;
 
 /// No listed host and no module to list one: capture records nothing.
 bool httpCaptureHasNoHost(PatchClashConfig state, bool hasModule) =>

@@ -70,37 +70,39 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
         ref.read(setupActionProvider.notifier).applyIfGlobalRulesUsed();
       }
     });
-    ref.listenManual(
-      patchClashConfigProvider.select((state) => state.mitm.enable),
-      (prev, next) {
-        if (prev == false && next) {
-          unawaited(
-            ref.read(resourcesActionProvider.notifier).autoUpdateModules(),
-          );
+    if (!system.isIOS) {
+      ref.listenManual(
+        patchClashConfigProvider.select((state) => state.mitm.enable),
+        (prev, next) {
+          if (prev == false && next) {
+            unawaited(
+              ref.read(resourcesActionProvider.notifier).autoUpdateModules(),
+            );
+          }
+        },
+      );
+      ref.listenManual(mitmModulesProvider, (prev, next) {
+        if (prev?.value != null &&
+            next.hasValue &&
+            ref.read(patchClashConfigProvider).mitm.enable) {
+          ref
+              .read(setupActionProvider.notifier)
+              .applyProfileDebounce(silence: true);
         }
-      },
-    );
-    ref.listenManual(mitmModulesProvider, (prev, next) {
-      if (prev?.value != null &&
-          next.hasValue &&
-          ref.read(patchClashConfigProvider).mitm.enable) {
-        ref
-            .read(setupActionProvider.notifier)
-            .applyProfileDebounce(silence: true);
-      }
-    });
-    ref.listenManual(enabledMitmModulesProvider.select(_enabledTexts), (
-      prev,
-      next,
-    ) {
-      if (prev != null &&
-          next != null &&
-          !const ListEquality<(int, String)>().equals(prev, next)) {
-        ref
-            .read(setupActionProvider.notifier)
-            .applyProfileDebounce(silence: true);
-      }
-    });
+      });
+      ref.listenManual(enabledMitmModulesProvider.select(_enabledTexts), (
+        prev,
+        next,
+      ) {
+        if (prev != null &&
+            next != null &&
+            !const ListEquality<(int, String)>().equals(prev, next)) {
+          ref
+              .read(setupActionProvider.notifier)
+              .applyProfileDebounce(silence: true);
+        }
+      });
+    }
     ref.listenManual(appSettingProvider.select((state) => state.openLogs), (
       prev,
       next,

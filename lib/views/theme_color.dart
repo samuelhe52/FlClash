@@ -191,8 +191,10 @@ class ThemePrimaryColorItem extends ConsumerWidget {
             spacing: 8,
             children: [
               _ColorSwatches(
-                colors: [null, ...themeColors.primaryColors],
-                selected: themeColors.primaryColor,
+                colors: [if (!system.isIOS) null, ...themeColors.primaryColors],
+                selected:
+                    themeColors.primaryColor ??
+                    (system.isIOS ? defaultPrimaryColor : null),
                 onSelect: (color) => _update(
                   ref,
                   (state) => state.copyWith(primaryColor: color),

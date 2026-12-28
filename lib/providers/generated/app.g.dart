@@ -89,7 +89,7 @@ final class PackageIconSourceProvider
   }
 }
 
-String _$packageIconSourceHash() => r'382b2ece75e0827f4f89f37861cc228cb7f5936c';
+String _$packageIconSourceHash() => r'5a80403cd8f88eb3de9d18ee9ce747ee059617a3';
 
 /// The `user:password` this app's own requests present to the Core's proxy
 /// listeners; the Core never intercepts a request that carries it.

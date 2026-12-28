@@ -108,10 +108,12 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
   Future<void> didChangeAppLifecycleState(AppLifecycleState state) async {
     _updateVisible(state);
     if (state == AppLifecycleState.resumed) {
-      unawaited(ref.read(locationPermissionsProvider.notifier).refresh());
-      // A certificate removed meanwhile stops decryption before the next start.
-      if (ref.read(patchClashConfigProvider).mitm.enable) {
-        unawaited(ref.read(mitmTrustStateProvider.notifier).refresh());
+      if (!system.isIOS) {
+        unawaited(ref.read(locationPermissionsProvider.notifier).refresh());
+        // A certificate removed meanwhile stops decryption before the next start.
+        if (ref.read(patchClashConfigProvider).mitm.enable) {
+          unawaited(ref.read(mitmTrustStateProvider.notifier).refresh());
+        }
       }
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) {

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/core.dart';
+import 'package:fl_clash/core/ios/tunnel.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/app.dart';
@@ -18,7 +19,7 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
 
   factory CoreController() {
     return _instance ??= CoreController._(
-      system.isAndroid ? coreLib! : coreService!,
+      coreLib ?? iosBackend ?? coreService!,
     );
   }
 
@@ -52,6 +53,10 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
           await app.extractAsset(asset, geoFile.path);
           continue;
         }
+        if (iosTunnel case final tunnel?) {
+          await tunnel.unpackData(geoFileName, geoFile.path);
+          continue;
+        }
         final data = await rootBundle.load(asset);
         final List<int> bytes = data.buffer.asUint8List();
         await geoFile.writeAsBytes(bytes, flush: true);
@@ -67,6 +72,11 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
 
   Service? get androidService => switch (_backend) {
     final CoreLib lib => lib.androidService,
+    _ => null,
+  };
+
+  IosCore? get iosCore => switch (_backend) {
+    final IosCore core => core,
     _ => null,
   };
 
@@ -183,7 +193,7 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
       options: coreOptionsArgOf(options),
       host: host,
       tailscaleInbound: tailscaleInbound.toJson(),
-      generation: generation,
+      generation: generation ?? iosCore?.writeGeneration,
     );
     try {
       final (result, _) = await (
@@ -210,8 +220,8 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
     }
   }
 
-  Future<int> updateConfig(ConfigPatch patch, {int? generation}) =>
-      api.patchConfig(patch, generation: generation);
+  Future<int> updateConfig(ConfigPatch patch, {int? generation}) => api
+      .patchConfig(patch, generation: generation ?? iosCore?.writeGeneration);
 
   Future<ProfilePreview> previewProfile(
     Recipe recipe, {

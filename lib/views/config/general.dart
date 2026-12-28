@@ -356,7 +356,7 @@ class GeneralView extends ConsumerWidget {
         select: (state) => state.trafficStatistics,
         update: (state, value) => state.copyWith(trafficStatistics: value),
       ),
-      const FindProcessItem(),
+      if (!system.isIOS) const FindProcessItem(),
       _appSettingToggle(
         title: (l) => l.autoCloseConnections,
         select: (state) => state.closeConnections,
@@ -422,11 +422,12 @@ class GeneralView extends ConsumerWidget {
       title: appLocalizations.general,
       body: SectionsView(
         children: [
-          generateSection(
-            title: appLocalizations.startupAndBackground,
-            items: _startupItems(appLocalizations),
-            footer: appLocalizations.autoRunDesc,
-          ),
+          if (!system.isIOS)
+            generateSection(
+              title: appLocalizations.startupAndBackground,
+              items: _startupItems(appLocalizations),
+              footer: appLocalizations.autoRunDesc,
+            ),
           generateSection(
             title: appLocalizations.requests,
             items: _requestItems(),

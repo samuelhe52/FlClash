@@ -2,11 +2,12 @@ part of '../action.dart';
 
 @Riverpod(keepAlive: true)
 class SetupAction extends _$SetupAction
-    with _SetupTunAuthorization, _SetupRestart, _SetupTailnet {
+    with _SetupTunAuthorization, _SetupRestart, _SetupTailnet, _IosSetup {
   @override
   CoreController get _core => ref.read(coreHandlerProvider);
 
   late final _profileBuilder = SetupProfileBuilder(() => ref, () => _core);
+  @override
   late final _applier = SetupConfigApplier(
     ref: () => ref,
     core: () => _core,
@@ -17,13 +18,13 @@ class SetupAction extends _$SetupAction
   );
   @override
   final _setupScheduler = SerialTaskScheduler();
+  @override
   late final _runs = RunLedger(() => ref);
 
   void observeService() {
     _android?.observe();
   }
 
-  DateTime? _confirmedStart;
   Future<void>? _initialRun;
   var _resumeOnRestart = false;
   var _pendingForceApply = false;
@@ -52,6 +53,7 @@ class SetupAction extends _$SetupAction
     }
   }
 
+  @override
   RunClock get _clock => ref.read(runClockProvider.notifier);
 
   void _setLocalRunning(bool running) {
@@ -162,6 +164,7 @@ class SetupAction extends _$SetupAction
   }
 
   Future<void> initStatus() async {
+    if (_ios case final ios?) return _initIos(ios);
     observeService();
     if (_initialRun == null) await _restoreStatus();
     if (_initialRun == null) {
@@ -211,6 +214,7 @@ class SetupAction extends _$SetupAction
 
   /// The lost session gets no stop; work begun for the old run stops counting.
   void onCoreLost() {
+    if (_ios != null) return;
     if (!_endsWithCore || !_clock.running) return;
     _resumeOnRestart = true;
     final lost = _runs.latest;
@@ -252,6 +256,7 @@ class SetupAction extends _$SetupAction
   });
 
   Future<bool> setRunning(bool running, {bool initialize = false}) {
+    if (_ios case final ios?) return _runIos(ios, running);
     if (running &&
         !initialize &&
         !ref.read(initProvider) &&
@@ -427,6 +432,11 @@ class SetupAction extends _$SetupAction
 
   void _resetTraffic() {
     resetCoreTraffic();
+    _clearTraffic();
+  }
+
+  @override
+  void _clearTraffic() {
     ref.read(trafficsProvider.notifier).clear();
     ref.read(totalTrafficProvider.notifier).value = const Traffic();
   }
@@ -452,6 +462,7 @@ class SetupAction extends _$SetupAction
   bool _isUnanswered(Object error) => isUnansweredCoreError(error);
 
   void syncSuspend() {
+    if (_ios != null) return;
     debouncer.call(FunctionTag.suspend, () async {
       final latest = _runs.latest;
       if (latest == null || !latest.running) return;
@@ -610,6 +621,7 @@ class SetupAction extends _$SetupAction
   }
 
   /// Whether the Core runs what the current profile and settings make now.
+  @override
   Future<bool> inputsApplied() => _applier.inputsApplied();
 
   Future<void> loadConfigWarnings() => _applier.loadConfigWarnings();
@@ -618,6 +630,7 @@ class SetupAction extends _$SetupAction
   // step failed; a profile that fails to build is still pushed to the Core
   // as the empty config so it never keeps serving the previous one.
   // authorizeCore failures still throw.
+  @override
   Future<bool> applyProfile({bool silence = false, bool force = false}) async {
     return _settleSetup(await runSetup(force: force, silence: silence));
   }
@@ -645,8 +658,8 @@ class SetupAction extends _$SetupAction
     bool force = false,
     Future<void> Function()? preloadInvoke,
     CoreRestart? restart,
-  }) {
-    return _applier.apply(
+  }) async {
+    final result = await _applier.apply(
       force: force,
       silence: silence,
       preloadInvoke: preloadInvoke,
@@ -658,6 +671,13 @@ class SetupAction extends _$SetupAction
       onUnchanged: () =>
           ref.read(proxiesActionProvider.notifier).groupsListed(),
     );
+    if (!ref.mounted) return result;
+    if (_ios case final ios?
+        when result is SetupApplied ||
+            globalState.appliedConfig is AppliedFallback) {
+      await _publishIos(ios);
+    }
+    return result;
   }
 
   /// Out of the setup queue, which the restart's own apply needs.
@@ -669,6 +689,12 @@ class SetupAction extends _$SetupAction
       SetupWithoutSession() => _joinRunning() ?? Future.value(false),
     };
   }
+
+  @override
+  Future<bool> restartCore() => switch (_ios) {
+    final ios? => _restartIos(ios),
+    null => super.restartCore(),
+  };
 
   @override
   void _prepareRestart(CoreRestart restart) {

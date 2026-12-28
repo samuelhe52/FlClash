@@ -22,12 +22,15 @@ import 'pages/pages.dart';
 
 Widget buildManagerStack({
   required bool isDesktop,
+  required bool isIOS,
   required Future<void> Function(NetworkState state) onConnectivityChanged,
   Stream<ProcessSignal>? terminateSignals,
   required Widget child,
 }) {
   final platformApp = isDesktop
       ? WindowHeaderContainer(child: child)
+      : isIOS
+      ? IosTunnelManager(child: child)
       : VpnManager(child: child);
   final state = AppStateManager(
     child: CoreManager(
@@ -44,6 +47,8 @@ Widget buildManagerStack({
             child: HotKeyManager(child: ProxyManager(child: state)),
           ),
         )
+      : isIOS
+      ? state
       : AndroidManager(child: state);
   return AppEnvManager(
     child: LocaleManager(child: ThemeManager(child: platformState)),
@@ -76,7 +81,7 @@ class ApplicationState extends ConsumerState<Application> {
         exit(0);
       }
       _autoUpdateProfilesTask();
-      _initLink();
+      if (!system.isIOS) _initLink();
       if (!developerBuild) {
         unawaited(app?.initShortcuts());
       }
@@ -163,6 +168,7 @@ class ApplicationState extends ConsumerState<Application> {
           builder: (context, child) {
             return buildManagerStack(
               isDesktop: system.isDesktop,
+              isIOS: system.isIOS,
               onConnectivityChanged: _handleConnectivityChanged,
               terminateSignals: _terminateSignals,
               child: child!,

@@ -47,6 +47,7 @@ export 'package:fl_clash/providers/actions/setup_run.dart'
 
 part 'actions/common.dart';
 part 'actions/setup.dart';
+part 'actions/setup_ios.dart';
 part 'actions/setup_tun.dart';
 part 'actions/setup_restart.dart';
 part 'actions/setup_tailnet.dart';

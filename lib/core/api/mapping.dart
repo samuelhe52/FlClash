@@ -350,18 +350,22 @@ ConfigPatch configPatchOf(
   required List<String> authentication,
   required String hostCredential,
   required models.CoreOptions options,
+  String? os,
 }) {
+  final ios = os == null ? system.isIOS : os == 'ios';
   T? picked<T>(GeneralOverrideKey key, T value) =>
       config.generalOverrideKeys.contains(key) ? value : null;
   return ConfigPatch(
-    tun: TunPatchArg(
-      enable: config.tun.enable,
-      device: config.tun.device,
-      autoRoute: true,
-    ),
+    tun: ios
+        ? null
+        : TunPatchArg(
+            enable: config.tun.enable,
+            device: config.tun.device,
+            autoRoute: true,
+          ),
     allowLan: config.allowLan,
     mixedPort: config.mixedPort,
-    findProcessMode: config.findProcessMode.name,
+    findProcessMode: ios ? null : config.findProcessMode.name,
     mode: config.mode.name,
     logLevel: config.logLevel,
     ipv6: picked(GeneralOverrideKey.ipv6, config.ipv6),

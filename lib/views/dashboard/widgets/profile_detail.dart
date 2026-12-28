@@ -80,13 +80,15 @@ class _ProfileDetailSheetState extends ConsumerState<ProfileDetailSheet>
     }
     final providers = ref.watch(providersProvider);
     final isUpdating = ref.watch(isUpdatingProvider(profile.updatingKey));
-    final scriptLabel = ref.watch(
-      scriptsProvider.select(
-        (state) => state.value
-            ?.firstWhereOrNull((item) => item.id == profile.scriptId)
-            ?.label,
-      ),
-    );
+    final scriptLabel = system.isIOS
+        ? null
+        : ref.watch(
+            scriptsProvider.select(
+              (state) => state.value
+                  ?.firstWhereOrNull((item) => item.id == profile.scriptId)
+                  ?.label,
+            ),
+          );
     final appLocalizations = context.appLocalizations;
     final subscriptionInfo = profile.subscriptionInfo;
     return Scaffold(
@@ -142,7 +144,7 @@ class _ProfileDetailSheetState extends ConsumerState<ProfileDetailSheet>
                             lastUpdateDate: profile.lastUpdateDate,
                           ),
                         ),
-                        if (profile.type != ProfileType.custom)
+                        if (!system.isIOS && profile.type != ProfileType.custom)
                           _InfoRow(
                             label: appLocalizations.extendScript,
                             value: Text(scriptLabel ?? appLocalizations.none),

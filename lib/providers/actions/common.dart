@@ -17,7 +17,18 @@ class CommonAction extends _$CommonAction {
   }
 
   void toggleRunning() {
-    final running = !ref.read(isStartProvider);
+    final ios = ref.read(iosCoreProvider);
+    final pending = ios == null ? null : ref.read(iosTunnelIntentProvider);
+    final running = !(pending ?? ref.read(isStartProvider));
+    if (ios != null) {
+      if (!ref.read(initProvider)) return;
+      unawaited(
+        globalState.safeRun(
+          () => ref.read(setupActionProvider.notifier).setRunning(running),
+        ),
+      );
+      return;
+    }
     if (!ref.read(isDeveloperBuildProvider) && _core.androidService != null) {
       final view = ref.read(androidServiceViewProvider);
       if (running && (!view.known || view.animation == true)) return;

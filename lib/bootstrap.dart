@@ -47,6 +47,13 @@ class Bootstrap {
   }
 
   Future<DynamicColorSeeds> _initDynamicColor() async {
+    if (system.isIOS) {
+      return (
+        lightSeed: null,
+        darkSeed: null,
+        accentColor: const Color(defaultPrimaryColor),
+      );
+    }
     ({Color light, Color dark})? systemSeeds;
     Color? accentColor;
     try {
@@ -159,8 +166,10 @@ class Bootstrap {
 
   Future<void> _initApp() async {
     unawaited(_container.read(systemActionProvider.notifier).updateTray());
-    unawaited(_container.read(updateActionProvider.notifier).settle());
-    unawaited(_container.read(updateActionProvider.notifier).checkUpdate());
+    if (!system.isIOS) {
+      unawaited(_container.read(updateActionProvider.notifier).settle());
+      unawaited(_container.read(updateActionProvider.notifier).checkUpdate());
+    }
     unawaited(
       autoLaunch?.updateStatus(_container.read(appSettingProvider).autoLaunch),
     );
@@ -194,7 +203,11 @@ class Bootstrap {
       unawaited(_container.read(resourcesActionProvider.notifier).autoUpdate());
     }
     await bootGuard.markRunning();
-    unawaited(_container.read(locationPermissionsProvider.notifier).refresh());
+    if (!system.isIOS) {
+      unawaited(
+        _container.read(locationPermissionsProvider.notifier).refresh(),
+      );
+    }
   }
 
   Future<void> _showCrashRecoveryTip() async {

@@ -85,7 +85,7 @@ class CoreAction extends _$CoreAction {
       await initCore();
       ref.read(coreStatusProvider.notifier).value = CoreStatus.connected;
     }
-    if (ref.read(patchClashConfigProvider).mitm.enable) {
+    if (!system.isIOS && ref.read(patchClashConfigProvider).mitm.enable) {
       unawaited(ref.read(mitmTrustStateProvider.notifier).refresh());
     }
     return true;
@@ -94,6 +94,7 @@ class CoreAction extends _$CoreAction {
   /// Only another default uplink strands the open connections. Any other
   /// change, losing the uplink included, leaves them to the Core's soft path.
   Future<void> reportNetworkChange(String? uplink) async {
+    if (_core.iosCore != null) return;
     final last = _lastNetwork;
     _lastNetwork = (uplink: uplink);
     if (ref.read(coreStatusProvider) != CoreStatus.connected) {
@@ -114,6 +115,18 @@ class CoreAction extends _$CoreAction {
 
   Future<void> crash() async {
     await _core.api.debugCrash();
+  }
+
+  /// The feeds of the old session have ended, so they open again on this one.
+  Future<void> _adoptSession() async {
+    ref.read(coreStatusProvider.notifier).value = CoreStatus.connecting;
+    try {
+      await initCore();
+      ref.read(coreStatusProvider.notifier).value = CoreStatus.connected;
+    } catch (error) {
+      _markStopped(error);
+      rethrow;
+    }
   }
 
   /// Completes with the final outcome of the restart this call joined.

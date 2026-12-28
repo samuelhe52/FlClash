@@ -22,7 +22,8 @@ part 'generated/app.g.dart';
 bool isDeveloperBuild(Ref ref) => developerBuild;
 
 @Riverpod(keepAlive: true)
-AppIconSource? packageIconSource(Ref ref) => app ?? DesktopAppIconSource();
+AppIconSource? packageIconSource(Ref ref) =>
+    system.isDesktop ? DesktopAppIconSource() : app;
 
 /// The `user:password` this app's own requests present to the Core's proxy
 /// listeners; the Core never intercepts a request that carries it.

@@ -17,7 +17,9 @@ Glyph outboundModeGlyphOf(Mode mode) => switch (mode) {
 };
 
 bool _hasNoProfile(WidgetRef ref) =>
-    ref.watch(currentProfileProvider.select((profile) => profile == null));
+    ref.watch(currentProfileProvider.select((profile) => profile == null)) &&
+    !(system.isIOS &&
+        ref.watch(tailscaleSettingProvider.select((s) => s.enable)));
 
 /// With no profile there are no rules or proxies, so every mode goes direct.
 class _NoProfileNote extends StatelessWidget {
@@ -31,7 +33,9 @@ class _NoProfileNote extends StatelessWidget {
     return Align(
       alignment: AlignmentDirectional.centerStart,
       child: Text(
-        context.appLocalizations.noProfileDirect,
+        system.isIOS
+            ? context.appLocalizations.iosVpnNeedsProfile
+            : context.appLocalizations.noProfileDirect,
         maxLines: maxLines,
         overflow: TextOverflow.ellipsis,
         style: style.copyWith(color: context.colorScheme.onSurfaceVariant),

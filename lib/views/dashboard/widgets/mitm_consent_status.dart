@@ -74,6 +74,7 @@ Future<void> _reviewModules(BuildContext context, WidgetRef ref) async {
 }
 
 List<LiveStatus> watchMitmConsentStatuses(WidgetRef ref) {
+  if (system.isIOS) return const [];
   final awaitingConsent = ref.watch(mitmModulesToAgreeProvider);
   return [
     if (awaitingConsent.isNotEmpty)
