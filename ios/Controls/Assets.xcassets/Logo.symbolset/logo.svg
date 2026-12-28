@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="3300" height="2200" viewBox="0 0 3300 2200">
+  <g id="Notes"><text id="template-version" x="3036" y="1933" style="stroke:none;fill:black;font-family:sans-serif;font-size:13;text-anchor:end;">Template v.3.0</text></g>
+  <g id="Guides">
+    <line id="Baseline-S" x1="263" x2="3036" y1="696" y2="696" style="fill:none;stroke:#27AAE1;stroke-width:0.5;"/>
+    <line id="Capline-S" x1="263" x2="3036" y1="625.541" y2="625.541" style="fill:none;stroke:#27AAE1;stroke-width:0.5;"/>
+    <line id="Baseline-M" x1="263" x2="3036" y1="1126" y2="1126" style="fill:none;stroke:#27AAE1;stroke-width:0.5;"/>
+    <line id="Capline-M" x1="263" x2="3036" y1="1055.541" y2="1055.541" style="fill:none;stroke:#27AAE1;stroke-width:0.5;"/>
+    <line id="Baseline-L" x1="263" x2="3036" y1="1556" y2="1556" style="fill:none;stroke:#27AAE1;stroke-width:0.5;"/>
+    <line id="Capline-L" x1="263" x2="3036" y1="1485.541" y2="1485.541" style="fill:none;stroke:#27AAE1;stroke-width:0.5;"/>
+    <line id="left-margin-Ultralight-S" x1="500" x2="500" y1="600" y2="720" style="fill:none;stroke:#00AEEF;stroke-width:0.5;"/>
+    <line id="right-margin-Ultralight-S" x1="620" x2="620" y1="600" y2="720" style="fill:none;stroke:#00AEEF;stroke-width:0.5;"/>
+    <line id="left-margin-Regular-S" x1="1390" x2="1390" y1="600" y2="720" style="fill:none;stroke:#00AEEF;stroke-width:0.5;"/>
+    <line id="right-margin-Regular-S" x1="1510" x2="1510" y1="600" y2="720" style="fill:none;stroke:#00AEEF;stroke-width:0.5;"/>
+    <line id="left-margin-Black-S" x1="2830" x2="2830" y1="600" y2="720" style="fill:none;stroke:#00AEEF;stroke-width:0.5;"/>
+    <line id="right-margin-Black-S" x1="2950" x2="2950" y1="600" y2="720" style="fill:none;stroke:#00AEEF;stroke-width:0.5;"/>
+  </g>
+  <g id="Symbols">
+    <g id="Ultralight-S"><path d="M526 647l58-34a8 8 0 0 1 8 14l-58 34a8 8 0 0 1-8-14ZM541 673l29-17a8 8 0 0 1 8 14l-29 17a8 8 0 0 1-8-14ZM552 705a8 8 0 1 1 16 0a8 8 0 1 1-16 0Z"/></g>
+    <g id="Regular-S"><path d="M1415 645l58-34a10 10 0 0 1 10 18l-58 34a10 10 0 0 1-10-18ZM1430 671l29-17a10 10 0 0 1 10 18l-29 17a10 10 0 0 1-10-18ZM1440 705a10 10 0 1 1 20 0a10 10 0 1 1-20 0Z"/></g>
+    <g id="Black-S"><path d="M2854 643l58-34a12 12 0 0 1 12 21l-58 34a12 12 0 0 1-12-21ZM2869 669l29-17a12 12 0 0 1 12 21l-29 17a12 12 0 0 1-12-21ZM2878 705a12 12 0 1 1 24 0a12 12 0 1 1-24 0Z"/></g>
+  </g>
+</svg>
