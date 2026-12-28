@@ -57,7 +57,7 @@ final class SystemResolver: @unchecked Sendable {
                 }
             }
             guard count > 0 else { return }
-            guard queries.count < 256, let question = Question(Array(buffer[..<count])) else { continue }
+            guard queries.count < 256, let question = Question(buffer.prefix(count)) else { continue }
             let query = Query(question)
             queries.insert(query)
             query.start(on: queue, timeout: Self.timeout) { [weak self] reply in
@@ -76,18 +76,18 @@ final class SystemResolver: @unchecked Sendable {
 /// The one question of a DNS message.
 private struct Question {
     static let headerLength = 12
-    let id: ArraySlice<UInt8>
-    let recursionDesired: UInt8
-    let wire: ArraySlice<UInt8>
+    var reply: [UInt8]
     let name: String
     let type: UInt16
     let klass: UInt16
 
-    init?(_ message: [UInt8]) {
-        guard message.count > Self.headerLength, message[2] & 0xF8 == 0, message[4] == 0, message[5] == 1 else {
+    init?(_ message: ArraySlice<UInt8>) {
+        guard message.startIndex == 0, message.count > Self.headerLength,
+              message[2] & 0xF8 == 0, message[4] == 0, message[5] == 1 else {
             return nil
         }
-        var name = ""
+        var escaped = [UInt8]()
+        escaped.reserveCapacity(min(message.count - Self.headerLength, 254))
         var offset = Self.headerLength
         while true {
             guard offset < message.count else { return nil }
@@ -95,33 +95,38 @@ private struct Question {
             offset += 1
             if length == 0 { break }
             guard length < 64, offset + length <= min(message.count, Self.headerLength + 254) else { return nil }
-            for byte in message[offset..<offset + length] { name += Self.escaped(byte) }
-            name += "."
+            for byte in message[offset..<offset + length] {
+                switch byte {
+                case UInt8(ascii: "."), UInt8(ascii: "\\"):
+                    escaped.append(UInt8(ascii: "\\"))
+                    escaped.append(byte)
+                case 0x21...0x7E:
+                    escaped.append(byte)
+                default:
+                    escaped.append(UInt8(ascii: "\\"))
+                    let zero = UInt8(ascii: "0")
+                    escaped.append(zero + byte / 100)
+                    escaped.append(zero + byte / 10 % 10)
+                    escaped.append(zero + byte % 10)
+                }
+            }
+            escaped.append(UInt8(ascii: "."))
             offset += length
         }
         guard offset + 4 <= message.count else { return nil }
-        id = message[..<2]
-        recursionDesired = message[2] & 1
-        wire = message[Self.headerLength..<offset + 4]
-        self.name = name.isEmpty ? "." : name
+        reply = [message[0], message[1], 0x80 | (message[2] & 1), 0x80, 0, 1, 0, 0, 0, 0, 0, 0]
+        reply.reserveCapacity(offset + 4 + 56)
+        reply.append(contentsOf: message[Self.headerLength..<offset + 4])
+        name = escaped.isEmpty ? "." : String(decoding: escaped, as: UTF8.self)
         type = UInt16(message[offset]) << 8 | UInt16(message[offset + 1])
         klass = UInt16(message[offset + 2]) << 8 | UInt16(message[offset + 3])
-    }
-
-    private static func escaped(_ byte: UInt8) -> String {
-        switch byte {
-        case UInt8(ascii: "."), UInt8(ascii: "\\"): return "\\" + String(UnicodeScalar(byte))
-        case 0x21...0x7E: return String(UnicodeScalar(byte))
-        default: return String(format: "\\%03d", byte)
-        }
     }
 }
 
 private final class Query: Hashable {
     private enum Code: UInt8 { case success = 0, failure = 2, noName = 3 }
-    private let question: Question
+    private var question: Question
     private var ref: DNSServiceRef?
-    private var records: [UInt8] = []
     private var count: UInt16 = 0
     private var finish: (([UInt8]) -> Void)?
 
@@ -160,7 +165,7 @@ private final class Query: Hashable {
         case kDNSServiceErr_NoError:
             // An alias on the way is left out: every answer is written under the name asked for.
             guard type == question.type else { return }
-            guard records.count + data.count + question.wire.count + 24 <= 4096 else { return end(.failure) }
+            guard question.reply.count + 12 + data.count <= 4096 else { return end(.failure) }
             append(type, data, ttl)
             if flags & DNSServiceFlags(kDNSServiceFlagsMoreComing) == 0 { end(.success) }
         case kDNSServiceErr_NoSuchRecord: end(.success)
@@ -170,22 +175,26 @@ private final class Query: Hashable {
     }
 
     private func append(_ type: UInt16, _ data: UnsafeRawBufferPointer, _ ttl: UInt32) {
-        records += [0xC0, UInt8(Question.headerLength)]
-        records += Self.bytes(type) + Self.bytes(question.klass) + Self.bytes(ttl) + Self.bytes(UInt16(data.count))
-        records += data
+        question.reply.append(0xC0)
+        question.reply.append(UInt8(Question.headerLength))
+        appendWord(type)
+        appendWord(question.klass)
+        appendWord(ttl)
+        appendWord(UInt16(data.count))
+        question.reply.append(contentsOf: data)
         count += 1
     }
 
     private func end(_ code: Code) {
         guard let finish else { return }
         cancel()
-        var reply = Array(question.id)
-        reply += [0x80 | question.recursionDesired, 0x80 | code.rawValue, 0, 1]
-        reply += Self.bytes(count) + [0, 0, 0, 0]
-        finish(reply + question.wire + records)
+        question.reply[3] |= code.rawValue
+        question.reply[6] = UInt8(count >> 8)
+        question.reply[7] = UInt8(truncatingIfNeeded: count)
+        finish(question.reply)
     }
 
-    private static func bytes<T: FixedWidthInteger>(_ value: T) -> [UInt8] {
-        withUnsafeBytes(of: value.bigEndian, Array.init)
+    private func appendWord<T: FixedWidthInteger>(_ value: T) {
+        withUnsafeBytes(of: value.bigEndian) { question.reply.append(contentsOf: $0) }
     }
 }
