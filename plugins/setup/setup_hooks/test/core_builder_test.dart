@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:setup_hooks/src/build.dart';
 import 'package:setup_hooks/src/core_builder.dart';
 import 'package:setup_hooks/src/error.dart';
+import 'package:setup_hooks/src/target.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -33,6 +34,7 @@ void main() {
     required OS os,
     required Architecture architecture,
     bool codeAssets = true,
+    IOSSdk sdk = IOSSdk.iPhoneOS,
     Uri? compiler,
     Directory? package,
     Map<String, Object?> userDefines = const {},
@@ -65,10 +67,29 @@ void main() {
                 linker: compiler.resolve('ld.lld'),
               ),
         android: os == OS.android ? AndroidCodeConfig(targetNdkApi: 23) : null,
+        iOS: os == OS.iOS
+            ? IOSCodeConfig(targetSdk: sdk, targetVersion: 16)
+            : null,
       ).setupBuildInput(builder);
     }
     return builder.build();
   }
+
+  test('native Rust flags target the selected iOS SDK even on arm64', () {
+    String triple(IOSSdk sdk, Architecture arch) => rustTargetTriple(
+      buildInput(os: OS.iOS, architecture: arch, sdk: sdk).config.code,
+    );
+
+    expect(triple(IOSSdk.iPhoneOS, Architecture.arm64), 'aarch64-apple-ios');
+    expect(
+      triple(IOSSdk.iPhoneSimulator, Architecture.arm64),
+      'aarch64-apple-ios-sim',
+    );
+    expect(
+      triple(IOSSdk.iPhoneSimulator, Architecture.x64),
+      'x86_64-apple-ios',
+    );
+  });
 
   group('requestFor', () {
     test('has nothing to build without code assets or on iOS', () {
