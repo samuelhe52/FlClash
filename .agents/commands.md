@@ -85,6 +85,80 @@ the hooks again. The editor and IPC socket tests still need the Rust library: ke
 on, or point `FRB_DART_LOAD_EXTERNAL_LIBRARY_NATIVE_LIB_DIR` at a directory that
 holds a `native` library built from the same sources.
 
+### Personal iOS builds
+
+Use Apple silicon, Xcode with the iOS SDK, Flutter, Go and the Rust tools above.
+Install both Rust targets with `rustup target add --toolchain 1.100.0 aarch64-apple-ios aarch64-apple-ios-sim`.
+The scripts use the toolchain in `concord/crates/tsnet/go/go.mod`. They fetch the CA file with the checksum
+from the build workflow. Build one SDK at a time.
+
+```bash
+make package-ios ARGS=simulator
+make package-ios ARGS="simulator-test $SIMULATOR_UDID"
+make package-ios ARGS=unsigned
+make package-ios
+```
+
+For the signed build, put your own values in `ios/Config/Local.xcconfig`:
+
+```xcconfig
+APP_TEAM = YOUR_TEAM_ID
+APP_BUNDLE_ID = com.example.personal.flclash
+```
+
+Do not commit this file. Use the same team for the app, `.tunnel` and `.widget`.
+Enable Packet Tunnel for all three. Give the app and `.tunnel` the App Group `group.<APP_BUNDLE_ID>`.
+Xcode must have the development profiles. `unsigned` writes an IPA to `dist/` but does not make it installable.
+
+Start the VPN in FlClash once before you use Settings or Control Center (iOS 18 or later). The Simulator
+cannot install a VPN. The simulator tests use an isolated home, an inherited datagram socket and a local
+subscription. Use a physical device to test routing, sleep, Wi-Fi and cellular changes, and power use.
+
+The iOS build and the host and tunnel adapters use parts of
+[Arispex/FlClash](https://github.com/Arispex/FlClash/tree/26ee20c7f4a259a3dc328eac56d2f57044e711c9)
+under GPL-3.0. The app uses this checkout's Concord revision.
+
+### Comparing iOS clients
+
+After the Simulator build, use a single booted Simulator for measurements. The hosts compare **Concord and
+Mihomo**, not the signed VPN extensions. Keep the other Simulators idle. The standalone hosts need Go 1.27.5.
+`--lab` needs a local Headscale v0.29.9 binary and creates two disposable userspace nodes. It does not need a
+personal auth key. Use `--traffic-first` to send the first packets without a discovery ping.
+
+```bash
+python3 tool/ios_probe/probe.py build
+python3 tool/ios_probe/probe.py mesh --device "$SIMULATOR_UDID" --lab --headscale "$HEADSCALE"
+python3 tool/ios_probe/probe.py sim --device "$SIMULATOR_UDID" > build/simulator.json
+python3 tool/ios_probe/probe.py report < build/simulator.json
+```
+
+On a physical iPhone, sign and install the Phone Release target with a unique ID. Disconnect the debugger.
+
+```bash
+open tool/ios_probe/Phone.xcodeproj
+```
+
+On a dedicated host, restrict TCP and UDP to the test origins. Run
+`python3 tool/ios_probe/endpoint.py --bind "$IP" --port 8443 --private "$NEW_FILE"`.
+Keep the JSON private. Add these fields to the generated object. Replace the examples with the installed versions,
+short labels without spaces and the IPs that the host sees. Each direct exit must differ from the proxy exit.
+
+```json
+{
+  "wifi": {"directExit": "192.0.2.1", "proxyExit": "203.0.113.1"},
+  "cellular": {"directExit": "198.51.100.1", "proxyExit": "203.0.113.1"},
+  "flVersion": "0.9.7", "miVersion": "1.0.0",
+  "profileRevision": "demo-1", "nodeAlias": "test", "dnsMode": "fake-ip", "transport": "ss"
+}
+```
+
+Do not put VPN credentials in this file. Import it via Files.
+
+Use the same node, profile and DNS policy in FlClash and Clash Mi. Confirm each client switch in Phone.
+Throughput uses up to 340 MiB of payload on each network, plus probes and protocol overhead. The active energy
+test adds 900 MiB on Wi-Fi. Export the results and use `probe.py report` as above. Use `instruments.py --help`
+for separate private traces. Phone process memory and CPU are not the extension's memory and CPU.
+
 ## Flutter Development
 
 Use the default Flutter SDK directly:
