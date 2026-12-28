@@ -61,9 +61,13 @@ class ResourcesAction extends _$ResourcesAction {
 
     final (iconSets, scripts, providers, modules) = await (
       database.iconSetsDao.query().get(),
-      database.scriptsDao.query().get(),
+      system.isIOS
+          ? Future.value(const <Script>[])
+          : database.scriptsDao.query().get(),
       database.clashProvidersDao.query().get(),
-      database.mitmModulesDao.query().get(),
+      system.isIOS
+          ? Future.value(const <MitmModule>[])
+          : database.mitmModulesDao.query().get(),
     ).wait;
     await Future.wait([
       for (final geoResource in GeoResource.values)
@@ -162,12 +166,14 @@ class ResourcesAction extends _$ResourcesAction {
           yield (iconSet.name, () => updateIconSet(iconSet));
         }
       }
-      final scripts = ref.read(scriptsActionProvider.notifier);
-      for (final id
-          in await database.scriptsDao.query().map((s) => s.id).get()) {
-        final script = await database.scriptsDao.get(id).getSingleOrNull();
-        if (script?.url != null && _isDue(script!.lastUpdateTime)) {
-          yield (script.label, () => scripts.updateScript(script));
+      if (!system.isIOS) {
+        final scripts = ref.read(scriptsActionProvider.notifier);
+        for (final id
+            in await database.scriptsDao.query().map((s) => s.id).get()) {
+          final script = await database.scriptsDao.get(id).getSingleOrNull();
+          if (script?.url != null && _isDue(script!.lastUpdateTime)) {
+            yield (script.label, () => scripts.updateScript(script));
+          }
         }
       }
       for (final provider in await database.clashProvidersDao.query().get()) {
@@ -191,7 +197,7 @@ class ResourcesAction extends _$ResourcesAction {
   }
 
   Stream<(String, Future<void> Function())> _dueModules() async* {
-    if (!ref.read(patchClashConfigProvider).mitm.enable) {
+    if (system.isIOS || !ref.read(patchClashConfigProvider).mitm.enable) {
       return;
     }
     final modules = ref.read(mitmModulesActionProvider.notifier);

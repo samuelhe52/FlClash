@@ -21,6 +21,7 @@ Widget? _childOf(Widget widget) {
     ConnectivityManager(:final child) => child,
     WindowHeaderContainer(:final child) => child,
     VpnManager(:final child) => child,
+    IosTunnelManager(:final child) => child,
     _ => null,
   };
 }
@@ -45,9 +46,10 @@ Widget? _innermostChildOf(Widget root) {
   return current ?? previous;
 }
 
-Widget _stack({required bool isDesktop}) {
+Widget _stack({required bool isDesktop, bool isIOS = false}) {
   return buildManagerStack(
     isDesktop: isDesktop,
+    isIOS: isIOS,
     onConnectivityChanged: (_) async {},
     child: _leaf,
   );
@@ -70,7 +72,22 @@ void main() {
     ]);
   });
 
-  test('the mobile manager stack nests in ownership order', () {
+  test('iOS has only the packet tunnel owner', () {
+    final chain = _chainFrom(_stack(isDesktop: false, isIOS: true));
+    expect(chain, contains(IosTunnelManager));
+    expect(
+      chain,
+      isNot(
+        anyOf(
+          contains(AndroidManager),
+          contains(VpnManager),
+          contains(ProxyManager),
+        ),
+      ),
+    );
+  });
+
+  test('the Android manager stack nests in ownership order', () {
     expect(_chainFrom(_stack(isDesktop: false)), [
       AppEnvManager,
       LocaleManager,

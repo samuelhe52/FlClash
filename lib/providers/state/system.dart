@@ -50,7 +50,7 @@ CoreOptions coreOptions(Ref ref) {
     testUrl: testUrl,
     skipCertVerify: !checkCertificate,
     delayTestTimeout: delayTestTimeout,
-    mitmCapture: mitmCapture,
+    mitmCapture: !system.isIOS && mitmCapture,
   );
 }
 
@@ -385,6 +385,7 @@ class AccessControlState extends _$AccessControlState
 
 @riverpod
 bool suspend(Ref ref) {
+  if (system.isIOS) return false;
   final currentSSID = ref.watch(currentSSIDProvider);
   final excludeSSIDs = ref.watch(excludeSSIDsProvider);
   return excludeSSIDs.contains(currentSSID);

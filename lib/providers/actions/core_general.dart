@@ -27,7 +27,7 @@ class CoreGeneralAction extends _$CoreGeneralAction {
         allowLan: general.allowLan,
         mixedPort: refusedPort ? state.mixedPort : mixedPort,
         // The Core echoes the forced mode, which is not the user's pick.
-        findProcessMode: lookupForced
+        findProcessMode: system.isIOS || lookupForced
             ? state.findProcessMode
             : FindProcessMode.values.asNameMap()[general.findProcessMode] ??
                   FindProcessMode.strict,

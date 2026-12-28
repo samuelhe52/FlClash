@@ -1,12 +1,14 @@
 import 'dart:io';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/core/ios/tunnel.dart';
 import 'package:fl_clash/database/database.dart';
 import 'package:fl_clash/database/usage.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/plugins/service.dart';
 
 Future<void> clearAppData() async {
+  await iosTunnel?.publish(null, null);
   await preferences.clearPreferences();
   try {
     await database.close();

@@ -73,7 +73,11 @@ class StatusCard extends ConsumerWidget {
         ) ??
         running;
     final animate =
-        ref.watch(androidServiceViewProvider.select((s) => s.animation)) ??
+        (system.isIOS
+            ? ref.watch(iosTunnelIntentProvider)
+            : ref.watch(
+                androidServiceViewProvider.select((s) => s.animation),
+              )) ??
         running;
     final metrics = statusMetricsOf(density);
     final button = _buttonOf(style, density);

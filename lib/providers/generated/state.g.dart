@@ -499,7 +499,7 @@ final class CoreOptionsProvider
   }
 }
 
-String _$coreOptionsHash() => r'ef7cb84b1c8ad89180f56c91cf863376c1ff9db5';
+String _$coreOptionsHash() => r'9d741a3059f2a647942d243314f7ee35ed897493';
 
 @ProviderFor(configInputs)
 final configInputsProvider = ConfigInputsProvider._();
@@ -992,7 +992,7 @@ final class SuspendProvider extends $FunctionalProvider<bool, bool, bool>
   }
 }
 
-String _$suspendHash() => r'9ab9210f4f3c70f63d9858d492a9c09b3fb24bf1';
+String _$suspendHash() => r'536e243a1f8051018667b9e6825d2ce5b34cc0c0';
 
 /// Keeps a start on screen for [minimumStart] so a fast restart does not flash.
 

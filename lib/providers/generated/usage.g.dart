@@ -315,7 +315,7 @@ final class UsageDetailProvider
   }
 }
 
-String _$usageDetailHash() => r'2906529ef22024b8fcfe805ec8d20e87ed3f0c67';
+String _$usageDetailHash() => r'a272d3ee58ce9e4df631ecd2231e7a02a32fc9d8';
 
 /// The numbers and rankings are of [from] to [to], one day of [range] or all
 /// of it; the bars are always the whole range, which a day's has none of.

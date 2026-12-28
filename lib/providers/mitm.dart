@@ -480,6 +480,7 @@ MitmModuleDetails mitmModuleDetailsOf(
 @riverpod
 Future<List<({MitmModule module, MitmModuleDetails details})>>
 enabledMitmModules(Ref ref) async {
+  if (system.isIOS) return const [];
   if (!ref.watch(
     patchClashConfigProvider.select((state) => state.mitm.enable),
   )) {

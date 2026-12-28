@@ -604,7 +604,7 @@ class HomeBackScopeContainer extends ConsumerWidget {
           ref
               .read(currentPageLabelProvider.notifier)
               .toPage(PageLabel.dashboard);
-        } else {
+        } else if (!system.isIOS) {
           await ref.read(systemActionProvider.notifier).handleClose();
         }
         return false;

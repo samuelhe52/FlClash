@@ -131,9 +131,11 @@ List<LiveStatus> watchLiveStatuses(WidgetRef ref) {
         separateCore && core == CoreStatus.connecting)
       CoreLiveStatus(
         core,
-        serviceRunning: ref.watch(
-          androidServiceViewProvider.select((s) => s.last?.run != null),
-        ),
+        serviceRunning: system.isIOS
+            ? ref.watch(iosRunningTunnelProvider) != null
+            : ref.watch(
+                androidServiceViewProvider.select((s) => s.last?.run != null),
+              ),
       ),
     for (final source in liveStatusSources) ...source.watch(ref),
     if (separateCore && core == CoreStatus.connected)
