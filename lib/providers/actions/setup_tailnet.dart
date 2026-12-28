@@ -2,12 +2,184 @@ part of '../action.dart';
 
 typedef TailnetPick = ({Profile profile, String? name, bool Function() valid});
 
+// Drift reads dates back in whole seconds after the optimistic put.
+bool _sameRevision(Profile profile, int? milliseconds) {
+  final saved = profile.lastUpdateDate?.millisecondsSinceEpoch;
+  return milliseconds == saved ||
+      saved != null && milliseconds == saved ~/ 1000 * 1000;
+}
+
+bool _matchesImport(Profile profile, Profile? current) =>
+    current != null &&
+    current.id == profile.id &&
+    current.type == profile.type &&
+    current.url == profile.url &&
+    current.ageSecretKey == profile.ageSecretKey &&
+    _sameRevision(profile, current.lastUpdateDate?.millisecondsSinceEpoch);
+
 mixin _SetupTailnet on _$SetupAction {
   SerialTaskScheduler get _setupScheduler;
   RunMark get _runMark;
   void applyProfileDebounce({bool silence, bool force});
   CoreController get _core;
   Future<SetupResult> _applyQueued({bool silence});
+
+  void Function()? _discardImport;
+  void Function(Profile previous, Profile touched)? _finishCustomEdit;
+
+  Future<void> reviewIosProfile(
+    Profile profile,
+    ImportedTailnet? node,
+    int processRules,
+  ) async {
+    final l = currentAppLocalizations;
+    final warnings = [
+      if (processRules > 0) l.iosProcessRules(processRules),
+      if (ref.read(patchClashConfigProvider).mode != Mode.rule)
+        l.iosTailnetMode,
+    ];
+    if (node == null) {
+      if (warnings.isNotEmpty) {
+        await dialogs.showAlert(
+          title: profile.realLabel,
+          message: TextSpan(text: warnings.join('\n\n')),
+        );
+      }
+      return;
+    }
+    final previous = ref.read(tailscaleSettingProvider);
+    final selected = ref.read(currentProfileIdProvider);
+    final hostname = node.settings.hostname.takeFirstValid([
+      previous.hostname,
+      if (node.settings.hostname.isEmpty && previous.hostname.isEmpty)
+        await ref.read(tailnetDefaultHostnameProvider.future),
+      'flclash',
+    ]);
+    final settings = node.settings.copyWith(hostname: hostname);
+    final approved = await dialogs.showMessage(
+      title: l.tailnetSettings,
+      message: TextSpan(
+        text: [
+          l.iosTailnetImport,
+          [
+            '${l.profile}: ${profile.realLabel}',
+            '${l.deviceName}: $hostname',
+            '${l.controlServer}: ${settings.controlUrl.isEmpty ? l.tailnetOfficial : settings.controlUrl}',
+            '${l.ephemeralDevice}: ${l.no}',
+            '${l.acceptSubnetRoutes}: ${settings.acceptRoutes ? l.yes : l.no}',
+            '${l.tailnetInboundPorts}: ${l.none}',
+            l.tailnetNoExit,
+          ].join('\n'),
+          if (node.hasKey) l.iosTailnetKey else l.iosTailnetLogin,
+          ...warnings,
+        ].join('\n\n'),
+      ),
+      cancelText: l.iosTailnetKeep,
+      confirmText: l.enableTailscale,
+    );
+    if (approved != true || !ref.mounted) {
+      node.takeKey();
+      return;
+    }
+    await _setupScheduler.run(() async {
+      if (!ref.mounted ||
+          ref.read(tailscaleSettingProvider) != previous ||
+          ref.read(currentProfileIdProvider) != selected ||
+          !_matchesImport(profile, ref.read(profileProvider(profile.id)))) {
+        node.takeKey();
+        return;
+      }
+      _discardImport?.call();
+      ref.read(tailscaleSettingProvider.notifier).value = settings;
+      ref.read(currentProfileIdProvider.notifier).value = profile.id;
+      if (node.hasKey) _waitForLogin(profile, settings, node);
+    });
+  }
+
+  void _waitForLogin(
+    Profile profile,
+    Tailscale settings,
+    ImportedTailnet node,
+  ) {
+    late final ProviderSubscription<AsyncValue<MeshStatus?>> status;
+    late final ProviderSubscription<Tailscale> identity;
+    late final ProviderSubscription<int?> selected;
+    late final ProviderSubscription<Profile?> revision;
+    late final void Function() unregister;
+
+    void discard() {
+      unregister();
+      status.close();
+      identity.close();
+      selected.close();
+      revision.close();
+      node.takeKey();
+      _discardImport = null;
+      _finishCustomEdit = null;
+    }
+
+    void changed(MeshStatus? current) {
+      if (current == null || !node.hasKey) return;
+      final applied = globalState.appliedConfig;
+      if (applied is! AppliedRunning ||
+          applied.built.inputs.$1.profileId != profile.id ||
+          !_sameRevision(
+            profile,
+            applied.built.inputs.$1.profileLastUpdateDate,
+          ) ||
+          applied.built.inputs.$2.tailscale != settings) {
+        return;
+      }
+      if (current.state == MeshState.running ||
+          current.state == MeshState.needsApproval) {
+        discard();
+      } else if (current.state == MeshState.needsLogin &&
+          (current.login is MeshLoginReady ||
+              current.login is MeshLoginFailed)) {
+        final key = node.takeKey()!;
+        discard();
+        unawaited(_loginWithKey(settings, key));
+      }
+    }
+
+    _discardImport = discard;
+    unregister = ref.onDispose(() {
+      node.takeKey();
+    });
+    identity = ref.listen(tailscaleSettingProvider, (_, _) => discard());
+    selected = ref.listen(currentProfileIdProvider, (_, _) => discard());
+    if (profile.type == ProfileType.custom) {
+      // Only the editor's closing stamp may advance a pending import.
+      _finishCustomEdit = (previous, touched) {
+        if (_matchesImport(profile, previous)) {
+          profile = touched;
+          _finishCustomEdit = null;
+        }
+      };
+    }
+    revision = ref.listen(profileProvider(profile.id), (_, next) {
+      if (!_matchesImport(profile, next)) discard();
+    });
+    status = ref.listen(
+      tailnetStatusProvider,
+      (_, next) => changed(next.current),
+    );
+    changed(status.read().current);
+  }
+
+  Future<void> _loginWithKey(Tailscale settings, String key) async {
+    final accepted = await loginIosTailnet(
+      hostname: settings.hostname,
+      controlURL: settings.controlUrl,
+      authKey: key,
+    );
+    if (!accepted && ref.mounted) {
+      dialogs.showBanner(
+        currentAppLocalizations.tailnetLoginFailed,
+        level: BannerLevel.error,
+      );
+    }
+  }
 
   bool _accepts(TailnetPick pick) {
     final (:profile, :name, :valid) = pick;

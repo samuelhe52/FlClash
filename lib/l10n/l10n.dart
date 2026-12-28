@@ -8919,6 +8919,72 @@ abstract class AppLocalizations {
   /// **'Enable Tailscale'**
   String get enableTailscale;
 
+  /// No description provided for @iosSimulatorVpnUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN requires a physical iPhone or iPad. It’s unavailable in Simulator.'**
+  String get iosSimulatorVpnUnavailable;
+
+  /// No description provided for @iosTailnetInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot import these Tailscale settings. Use one persistent node with UDP enabled and an HTTPS control server, or remove it and sign in through FlClash.'**
+  String get iosTailnetInvalid;
+
+  /// No description provided for @iosTailnetReference.
+  ///
+  /// In en, this message translates to:
+  /// **'The profile uses the Tailscale proxy outside the three supported tailnet rules. Remove those references before importing.'**
+  String get iosTailnetReference;
+
+  /// No description provided for @iosTailnetImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to this profile and use its Tailscale settings across all profiles? This may interrupt an existing connection.'**
+  String get iosTailnetImport;
+
+  /// No description provided for @iosTailnetKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep app settings'**
+  String get iosTailnetKeep;
+
+  /// No description provided for @iosRestoreSkippedTailnet.
+  ///
+  /// In en, this message translates to:
+  /// **'Tailscale settings and keys from the backup were skipped. This device kept its settings. To connect, import the original YAML file or sign in through Tailscale in FlClash.'**
+  String get iosRestoreSkippedTailnet;
+
+  /// No description provided for @iosTailnetKey.
+  ///
+  /// In en, this message translates to:
+  /// **'The key is used once if sign-in is needed when the VPN connects. It isn’t saved. Switching profiles or closing the app discards it.'**
+  String get iosTailnetKey;
+
+  /// No description provided for @iosTailnetLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the VPN, then open Status to sign in with a browser.'**
+  String get iosTailnetLogin;
+
+  /// No description provided for @iosTailnetMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct and Global modes skip the rules that block tailnet traffic when Tailscale is off. Use Rule mode to keep that protection.'**
+  String get iosTailnetMode;
+
+  /// No description provided for @iosProcessRules.
+  ///
+  /// In en, this message translates to:
+  /// **'iOS cannot identify the source app. Process rules that cannot match: {count}. The next matching rule decides the route.'**
+  String iosProcessRules(Object count);
+
+  /// No description provided for @iosRuleOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'These rules follow the three tailnet rules and precede the profile’s rules. iOS cannot match process names, paths or user IDs.'**
+  String get iosRuleOrder;
+
   /// No description provided for @tailnetProxy.
   ///
   /// In en, this message translates to:
@@ -9254,6 +9320,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Device name'**
   String get deviceName;
+
+  /// No description provided for @iosDeviceNameInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Use up to 63 letters (A–Z), digits or hyphens. Start and end with a letter or digit.'**
+  String get iosDeviceNameInvalid;
+
+  /// No description provided for @iosVpnNeedsProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a profile or enable Tailscale before starting the VPN.'**
+  String get iosVpnNeedsProfile;
 
   /// No description provided for @controlServer.
   ///

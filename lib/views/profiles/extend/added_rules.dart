@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/api/errors.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -186,7 +188,9 @@ class _AddedRulesContentState extends ConsumerState<AddedRulesContent> {
               padding: context.listInsets.page(),
               child: ListHeader(
                 title: appLocalizations.addedRules,
-                caption: appLocalizations.addedRulesAfterScript,
+                caption: Platform.isIOS
+                    ? appLocalizations.iosRuleOrder
+                    : appLocalizations.addedRulesAfterScript,
                 actions: [
                   if (selectedRules.isNotEmpty) ...[
                     IconButtonData(
@@ -259,7 +263,9 @@ class _AddedRulesContentState extends ConsumerState<AddedRulesContent> {
 }
 
 bool _runsScript(Profile? profile) =>
-    profile?.type != ProfileType.custom && profile?.scriptId != null;
+    !Platform.isIOS &&
+    profile?.type != ProfileType.custom &&
+    profile?.scriptId != null;
 
 /// A custom profile has no profile file: its own groups, the app proxies they
 /// name and its own rules stand in.

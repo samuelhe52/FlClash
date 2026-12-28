@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:collection/collection.dart';
+import 'package:fl_clash/common/ios_profile.dart';
 import 'package:fl_clash/common/mitm_module_file.dart';
 import 'package:fl_clash/common/mitm_network.dart';
 import 'package:fl_clash/common/path.dart';
@@ -50,9 +51,11 @@ final class PatchEntry {
     : op = PatchOp.fill,
       value = null;
 
-  const PatchEntry.prepend(this.path, List<Object?> this.value)
-    : op = PatchOp.prepend,
-      condition = null;
+  const PatchEntry.prepend(
+    this.path,
+    List<Object?> this.value, {
+    this.condition,
+  }) : op = PatchOp.prepend;
 
   const PatchEntry.append(this.path, List<Object?> this.value, {this.condition})
     : op = PatchOp.append;
@@ -139,7 +142,7 @@ Future<Recipe> sourceRecipeOf({
   required bool trustInbounds,
   required int? scriptId,
 }) async {
-  final script = scriptId == null
+  final script = Platform.isIOS || scriptId == null
       ? null
       : await appPath.getScriptPath('$scriptId');
   return Recipe(
@@ -156,8 +159,10 @@ Future<Recipe> sourceRecipeOf({
 typedef TransparentPorts = ({bool redir, bool tproxy});
 
 /// redir needs the original-destination lookup, tproxy IP_TRANSPARENT.
-TransparentPorts transparentPortsOf(String os) =>
-    (redir: os != 'windows', tproxy: os == 'linux' || os == 'android');
+TransparentPorts transparentPortsOf(String os) => (
+  redir: os != 'windows' && os != 'ios',
+  tproxy: os == 'linux' || os == 'android',
+);
 
 final transparentPorts = transparentPortsOf(Platform.operatingSystem);
 
@@ -242,9 +247,16 @@ List<PatchEntry> recipePatchOf(PatchInputs data) {
   final os = data.os ?? Platform.operatingSystem;
   return [
     ..._generalEntries(data, os),
-    ..._tunEntries(data),
+    if (os == 'ios') ...const [
+      PatchEntry.replace(
+        ['tun'],
+        {'enable': false, 'dns-hijack': defaultDnsHijack},
+      ),
+      PatchEntry.delete(['mitm']),
+    ] else
+      ..._tunEntries(data),
     ..._snifferEntries(data.overrides),
-    ..._mitmEntries(data),
+    if (os != 'ios') ..._mitmEntries(data),
     const PatchEntry.replace(['profile', 'store-selected'], false),
     PatchEntry.replace(['geox-url'], data.patchConfig.geoXUrl.raw),
     PatchEntry.replace([
@@ -258,9 +270,10 @@ List<PatchEntry> recipePatchOf(PatchInputs data) {
             key: value.splitByMultipleSeparators,
         },
       ),
-    ..._dnsAndNtpEntries(data),
-    ..._ruleEntries(data),
-    ..._meshEntries(data),
+    ..._dnsAndNtpEntries(data, os),
+    if (os == 'ios') ..._iosDnsEntries(),
+    ..._ruleEntries(data, os),
+    ..._meshEntries(data, os),
   ];
 }
 
@@ -290,7 +303,7 @@ Iterable<PatchEntry> _generalEntries(PatchInputs data, String os) {
   final config = data.patchConfig;
   // Android shows neither row, yet its Core binds and marks every dial with
   // them, so values restored from a desktop backup would fail each dial there.
-  final outboundRows = os != 'android';
+  final outboundRows = os != 'android' && os != 'ios';
   return [
     ...switch (outboundRows
         ? config.interfaceNameMode
@@ -307,7 +320,9 @@ Iterable<PatchEntry> _generalEntries(PatchInputs data, String os) {
     PatchEntry.replace(['log-level'], config.logLevel.name),
     PatchEntry.replace(['keep-alive-interval'], config.keepAliveInterval),
     PatchEntry.replace(['keep-alive-idle'], config.keepAliveIdle),
-    PatchEntry.replace(['disable-keep-alive'], config.disableKeepAlive),
+    PatchEntry.replace([
+      'disable-keep-alive',
+    ], os == 'ios' || config.disableKeepAlive),
     PatchEntry.replace(['routing-mark'], outboundRows ? config.routingMark : 0),
     ..._replaceEach(
       const [],
@@ -317,7 +332,10 @@ Iterable<PatchEntry> _generalEntries(PatchInputs data, String os) {
         transparent: transparentPortsOf(os),
       ),
     ),
-    PatchEntry.replace(['find-process-mode'], config.findProcessMode.name),
+    if (os == 'ios')
+      const PatchEntry.delete(['find-process-mode'])
+    else
+      PatchEntry.replace(['find-process-mode'], config.findProcessMode.name),
     PatchEntry.replace(['mode'], config.mode.name),
     PatchEntry.replace(['geo-auto-update'], config.geoAutoUpdate),
     PatchEntry.replace(['geo-update-interval'], config.geoUpdateInterval),
@@ -421,17 +439,24 @@ Iterable<PatchEntry> _mitmTunEntries(MitmNetwork network) {
   ];
 }
 
+const iosUnsupportedDnsKeys = {
+  DnsOverrideKey.listen,
+  DnsOverrideKey.listenRoutingMark,
+};
+
 /// The Core refuses DNS that is on with no nameserver, so an emptied list
 /// counts as not picked.
-Set<DnsOverrideKey> _sentDnsKeys(ProfileOverrides overrides) => {
+Set<DnsOverrideKey> _sentDnsKeys(ProfileOverrides overrides, String os) => {
   for (final key in overrides.dnsOverrideKeys)
-    if (key != DnsOverrideKey.nameserver || overrides.dns.nameserver.isNotEmpty)
+    if ((os != 'ios' || !iosUnsupportedDnsKeys.contains(key)) &&
+        (key != DnsOverrideKey.nameserver ||
+            overrides.dns.nameserver.isNotEmpty))
       key,
 };
 
-Iterable<PatchEntry> _dnsAndNtpEntries(PatchInputs data) {
+Iterable<PatchEntry> _dnsAndNtpEntries(PatchInputs data, String os) {
   final overrides = data.overrides;
-  final dnsKeys = _sentDnsKeys(overrides);
+  final dnsKeys = _sentDnsKeys(overrides, os);
   final replacesServers = dnsKeys.contains(DnsOverrideKey.nameserver);
   const servers = ['dns', 'nameserver'];
   const enabled = PatchCondition.equals(['dns', 'enable'], true);
@@ -484,22 +509,53 @@ Object _ruleItem(Rule rule, Map<String, String> targets) {
   };
 }
 
-Iterable<PatchEntry> _ruleEntries(PatchInputs data) {
+Iterable<PatchEntry> _iosDnsEntries() {
+  const mode = ['dns', 'fake-ip-filter-mode'];
+  const filter = ['dns', 'fake-ip-filter'];
+  return const [
+    // A suspended app cannot release a DNS listener when Control Center starts the tunnel.
+    PatchEntry.delete(['dns', 'listen']),
+    PatchEntry.delete(['dns', 'listen-routing-mark']),
+    PatchEntry.fill(mode),
+    PatchEntry.fill(
+      filter,
+      condition: PatchCondition.equals(mode, 'blacklist'),
+    ),
+    PatchEntry.append(
+      filter,
+      tailnetRealAddresses,
+      condition: PatchCondition.equals(mode, 'blacklist'),
+    ),
+    PatchEntry.prepend(
+      filter,
+      tailnetRealAddressRules,
+      condition: PatchCondition.equals(mode, 'rule'),
+    ),
+  ];
+}
+
+Iterable<PatchEntry> _ruleEntries(PatchInputs data, String os) {
   final rules = [
+    if (os == 'ios')
+      ...dailyTailnetRules(
+        data.tailscale.enable ? tailscaleOutbound : 'REJECT',
+      ),
     for (final rule in data.addedRules)
       if (data.tailscale.enable ||
           (rule.customExit
                   ? data.exitTargets[rule.ruleTarget]
                   : rule.ruleTarget) !=
               tailscaleOutbound)
-        _ruleItem(rule, data.exitTargets),
+        _ruleItem(rule, data.exitTargets)
+      else if (os == 'ios')
+        rule.copyWith(ruleTarget: 'REJECT', customExit: false).rawValue,
   ];
   return [
     if (rules.isNotEmpty) PatchEntry.prepend(['rules'], rules),
   ];
 }
 
-Iterable<PatchEntry> _meshEntries(PatchInputs data) {
+Iterable<PatchEntry> _meshEntries(PatchInputs data, String os) {
   final tailscale = data.tailscale;
   if (!tailscale.enable) {
     return const [
@@ -511,7 +567,11 @@ Iterable<PatchEntry> _meshEntries(PatchInputs data) {
     PatchEntry.replace(
       ['mesh'],
       {
-        'tailscale': {...tailscale.coreJson(), 'dialer-proxy': ?dialer},
+        'tailscale': {
+          ...(os == 'ios' ? tailscale.copyWith(authKey: '') : tailscale)
+              .coreJson(),
+          'dialer-proxy': ?dialer,
+        },
       },
     ),
   ];

@@ -286,7 +286,7 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
     if (_saving) return;
     final platformFile = await globalState.safeRun(picker.pickerFile);
     if (platformFile == null) return;
-    _setFileData(await platformFile.readBytes());
+    _setFileData(await platformFile.readProfileBytes());
   }
 
   void _setFileData(Uint8List data) {

@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/ios_profile.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
@@ -13,6 +15,10 @@ part 'generated/profile.g.dart';
 /// Why the config at the path cannot be used, or null.
 typedef ValidateConfig =
     Future<String?> Function(String path, String ageSecretKey);
+
+typedef DecryptProfile =
+    Future<String> Function(String path, String ageSecretKey);
+typedef ReviewProfile = void Function(ImportedTailnet? node, int processRules);
 
 @freezed
 abstract class SubscriptionInfo with _$SubscriptionInfo {
@@ -159,20 +165,30 @@ extension ProfileExtension on Profile {
       File(await appPath.getProfilePath(id.toString()));
 
   /// Downloads a subscription that is being created.
-  Future<Profile> update({required ValidateConfig validate}) async =>
-      (await _update(validate, null))!;
+  Future<Profile> update({
+    required ValidateConfig validate,
+    DecryptProfile? decrypt,
+    ReviewProfile? review,
+  }) async => (await _update(validate, null, decrypt, review))!;
 
   /// Downloads a subscription that already has a row. Null, with the file
   /// left alone, when [accept] turns the download down.
   Future<Profile?> refresh({
     required ValidateConfig validate,
     required bool Function() accept,
-  }) => _update(validate, accept);
+    DecryptProfile? decrypt,
+    ReviewProfile? review,
+  }) => _update(validate, accept, decrypt, review);
 
   Future<Profile?> _update(
     ValidateConfig validate,
     bool Function()? accept,
+    DecryptProfile? decrypt,
+    ReviewProfile? review,
   ) async {
+    if (Platform.isIOS || decrypt != null) {
+      checkIosProfileMetadata(label, url, null);
+    }
     final response = await request.getFileResponseForUrl(url);
     final disposition = response.headers.firstValue('content-disposition');
     final userinfo = response.headers.firstValue('subscription-userinfo');
@@ -186,6 +202,8 @@ extension ProfileExtension on Profile {
       decompressUnlabeled(response.data ?? Uint8List(0)),
       validate: validate,
       accept: accept,
+      decrypt: decrypt,
+      review: review,
     );
   }
 
@@ -195,9 +213,13 @@ extension ProfileExtension on Profile {
     Uint8List bytes, {
     required ValidateConfig validate,
     void Function()? onWrite,
+    DecryptProfile? decrypt,
+    ReviewProfile? review,
   }) async => (await _saveFile(
     bytes,
     validate: validate,
+    decrypt: decrypt,
+    review: review,
     accept: () {
       onWrite?.call();
       return true;
@@ -208,11 +230,30 @@ extension ProfileExtension on Profile {
     Uint8List bytes, {
     required ValidateConfig validate,
     bool Function()? accept,
+    DecryptProfile? decrypt,
+    ReviewProfile? review,
   }) async {
     final path = await appPath.coreTempFilePath;
     final tempFile = File(path);
+    IosProfile? prepared;
+    var handedOff = false;
     try {
-      await tempFile.safeWriteAsBytes(bytes);
+      if (Platform.isIOS || decrypt != null || review != null) {
+        if (hasAgeArmor(bytes)) {
+          if (ageSecretKey.isEmpty || decrypt == null) {
+            throw const AgeSecretKeyRequiredException();
+          }
+          await tempFile.safeWriteAsBytes(bytes);
+          bytes = utf8.encode(await decrypt(path, ageSecretKey));
+          if (hasAgeArmor(bytes)) {
+            throw MessageException(currentAppLocalizations.importConfigInvalid);
+          }
+        }
+        prepared = await prepareIosProfile(bytes);
+        checkIosProfileMetadata(realLabel, url, prepared.node);
+        if (review == null) prepared.node?.takeKey();
+      }
+      await tempFile.safeWriteAsBytes(prepared?.bytes ?? bytes);
       if (await validate(path, ageSecretKey) case final issue?) {
         throw MessageException(issue);
       }
@@ -222,7 +263,12 @@ extension ProfileExtension on Profile {
         return null;
       }
       await tempFile.copy(mFile.path);
+      if (prepared != null && review != null) {
+        review(prepared.node, prepared.processRules);
+        handedOff = true;
+      }
     } finally {
+      if (!handedOff) prepared?.node?.takeKey();
       await tempFile.safeDelete();
     }
     return copyWith(lastUpdateDate: DateTime.now());

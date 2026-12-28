@@ -6,6 +6,10 @@ const _replaceRetryDelay = Duration(milliseconds: 50);
 /// The prefix mihomo's `age.DecryptBytes` tells an encrypted config by.
 const _ageArmorHeader = '-----BEGIN AGE ENCRYPTED FILE-----';
 
+bool hasAgeArmor(List<int> bytes) =>
+    bytes.length >= _ageArmorHeader.length &&
+    String.fromCharCodes(bytes, 0, _ageArmorHeader.length) == _ageArmorHeader;
+
 extension FileExt on File {
   Future<void> safeCopy(String newPath) async {
     if (!await exists()) {
@@ -23,7 +27,7 @@ extension FileExt on File {
       0,
       _ageArmorHeader.length,
     ).expand((chunk) => chunk).toList();
-    return String.fromCharCodes(head) == _ageArmorHeader;
+    return hasAgeArmor(head);
   }
 
   Future<File> safeWriteAsString(String str) async {

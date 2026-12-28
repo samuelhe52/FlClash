@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/ios_profile.dart';
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/form/form.dart';
@@ -101,13 +103,15 @@ class TailscaleEntry extends StatelessWidget {
 }
 
 class TailscaleView extends StatelessWidget {
-  const TailscaleView({super.key, this.isAndroid});
+  const TailscaleView({super.key, this.isAndroid, this.isIOS});
 
   final bool? isAndroid;
+  final bool? isIOS;
 
   @override
   Widget build(BuildContext context) {
     final l = context.appLocalizations;
+    final ios = isIOS ?? Platform.isIOS;
     return Scaffold(
       title: l.tailnetSettings,
       body: SectionsView(
@@ -115,13 +119,24 @@ class TailscaleView extends StatelessWidget {
         children: [
           Consumer(
             builder: (context, ref, _) {
-              final tun = (isAndroid ?? system.isAndroid)
-                  ? ref.watch(vpnSettingProvider.select((s) => s.enable))
-                  : ref.watch(
-                      patchClashConfigProvider.select((s) => s.tun.enable),
-                    );
+              final tun =
+                  ios ||
+                  ((isAndroid ?? system.isAndroid)
+                      ? ref.watch(vpnSettingProvider.select((s) => s.enable))
+                      : ref.watch(
+                          patchClashConfigProvider.select((s) => s.tun.enable),
+                        ));
+              final skipsRules =
+                  ios &&
+                  ref.watch(
+                    patchClashConfigProvider.select((s) => s.mode != Mode.rule),
+                  );
               return generateSection(
-                footer: tun ? null : l.meshTunOffNote,
+                footer: skipsRules
+                    ? l.iosTailnetMode
+                    : tun
+                    ? null
+                    : l.meshTunOffNote,
                 items: [
                   _tailscaleToggle(
                     leading: const GlyphIcon(AppGlyphs.computer),
@@ -138,7 +153,7 @@ class TailscaleView extends StatelessWidget {
           generateSection(
             title: l.tailnetThisDevice,
             items: [
-              const _ServerOrName(hostname: true),
+              _ServerOrName(hostname: true, ios: ios),
               _tailscaleToggle(
                 title: (l) => l.ephemeralDevice,
                 select: (s) => s.ephemeral,
@@ -164,7 +179,11 @@ class TailscaleView extends StatelessWidget {
           const _InboundPortsSection(),
           generateSection(
             title: l.signIn,
-            items: const [_ServerOrName(hostname: false), _AuthKeyItem()],
+            footer: ios ? l.iosTailnetLogin : null,
+            items: [
+              _ServerOrName(hostname: false, ios: ios),
+              if (!ios) const _AuthKeyItem(),
+            ],
           ),
           const _SignOutSection(),
         ],
@@ -311,9 +330,10 @@ class _TailnetProxy extends ConsumerWidget {
 }
 
 class _ServerOrName extends ConsumerWidget {
-  const _ServerOrName({required this.hostname});
+  const _ServerOrName({required this.hostname, required this.ios});
 
   final bool hostname;
+  final bool ios;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -343,6 +363,9 @@ class _ServerOrName extends ConsumerWidget {
       validator: (text) {
         final input = text?.trim() ?? '';
         if (input.isEmpty) return null;
+        if (ios && hostname) {
+          return validIosDeviceName(input) ? null : l.iosDeviceNameInvalid;
+        }
         return hostname ? validateHost(input, l) : validateControlUrl(input, l);
       },
       onChanged: (input) {

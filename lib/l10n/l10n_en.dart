@@ -5072,6 +5072,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enableTailscale => 'Enable Tailscale';
 
   @override
+  String get iosSimulatorVpnUnavailable =>
+      'VPN requires a physical iPhone or iPad. It’s unavailable in Simulator.';
+
+  @override
+  String get iosTailnetInvalid =>
+      'Cannot import these Tailscale settings. Use one persistent node with UDP enabled and an HTTPS control server, or remove it and sign in through FlClash.';
+
+  @override
+  String get iosTailnetReference =>
+      'The profile uses the Tailscale proxy outside the three supported tailnet rules. Remove those references before importing.';
+
+  @override
+  String get iosTailnetImport =>
+      'Switch to this profile and use its Tailscale settings across all profiles? This may interrupt an existing connection.';
+
+  @override
+  String get iosTailnetKeep => 'Keep app settings';
+
+  @override
+  String get iosRestoreSkippedTailnet =>
+      'Tailscale settings and keys from the backup were skipped. This device kept its settings. To connect, import the original YAML file or sign in through Tailscale in FlClash.';
+
+  @override
+  String get iosTailnetKey =>
+      'The key is used once if sign-in is needed when the VPN connects. It isn’t saved. Switching profiles or closing the app discards it.';
+
+  @override
+  String get iosTailnetLogin =>
+      'Start the VPN, then open Status to sign in with a browser.';
+
+  @override
+  String get iosTailnetMode =>
+      'Direct and Global modes skip the rules that block tailnet traffic when Tailscale is off. Use Rule mode to keep that protection.';
+
+  @override
+  String iosProcessRules(Object count) {
+    return 'iOS cannot identify the source app. Process rules that cannot match: $count. The next matching rule decides the route.';
+  }
+
+  @override
+  String get iosRuleOrder =>
+      'These rules follow the three tailnet rules and precede the profile’s rules. iOS cannot match process names, paths or user IDs.';
+
+  @override
   String get tailnetProxy => 'Upstream proxy';
 
   @override
@@ -5261,6 +5305,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deviceName => 'Device name';
+
+  @override
+  String get iosDeviceNameInvalid =>
+      'Use up to 63 letters (A–Z), digits or hyphens. Start and end with a letter or digit.';
+
+  @override
+  String get iosVpnNeedsProfile =>
+      'Select a profile or enable Tailscale before starting the VPN.';
 
   @override
   String get controlServer => 'Control server';

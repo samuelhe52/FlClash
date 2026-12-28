@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:collection/collection.dart';
 import 'package:fl_clash/common/common.dart';
@@ -123,9 +124,12 @@ class _ExtendViewState extends ConsumerState<ExtendView> {
             behavior: const ShowBarScrollBehavior(),
             child: CustomScrollView(
               slivers: [
-                const SliverSections(
+                SliverSections(
                   padded: false,
-                  slivers: [ScriptContent(), AddedRulesContent()],
+                  slivers: [
+                    if (!Platform.isIOS) const ScriptContent(),
+                    const AddedRulesContent(),
+                  ],
                 ),
                 SliverToBoxAdapter(
                   child: SizedBox(height: context.bottomInset),

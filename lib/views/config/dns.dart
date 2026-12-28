@@ -9,7 +9,8 @@ import 'package:fl_clash/providers/mitm.dart';
 import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/views/config/override.dart';
 import 'package:fl_clash/widgets/widgets.dart';
-import 'package:flutter/foundation.dart' show mapEquals;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, mapEquals;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -165,9 +166,16 @@ class _DnsOverrideSpec extends OverrideSpec<DnsOverrideKey, Dns> {
   @override
   String title(AppLocalizations l) => 'DNS';
 
+  bool get _ios => defaultTargetPlatform == TargetPlatform.iOS;
+
   @override
-  List<DnsOverrideKey> get values =>
-      keys == null ? DnsOverrideKey.values : [...?keys];
+  List<DnsOverrideKey> get values {
+    if (!_ios) return keys == null ? DnsOverrideKey.values : [...?keys];
+    return [
+      for (final key in keys ?? DnsOverrideKey.values)
+        if (!iosUnsupportedDnsKeys.contains(key)) key,
+    ];
+  }
 
   @override
   NullStatusIllustration get illustration => NullStatusIllustration.dns;
@@ -375,11 +383,18 @@ class _ProfileDnsOverrideSpec extends _DnsOverrideSpec
 
   @override
   String overrideYaml(Dns model, Set<DnsOverrideKey> keys) =>
-      model.overrideYaml(keys);
+      model.overrideYaml(_ios ? keys.difference(iosUnsupportedDnsKeys) : keys);
 
   @override
   _DnsState applyOverrideYaml(Dns model, String content) {
     final result = model.applyOverrideYaml(content);
+    if (_ios) {
+      for (final key in result.keys) {
+        if (iosUnsupportedDnsKeys.contains(key)) {
+          throw UnsupportedError('dns.${key.path}');
+        }
+      }
+    }
     return (model: result.dns, keys: result.keys);
   }
 

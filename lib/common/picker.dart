@@ -67,6 +67,18 @@ class Picker {
 }
 
 extension PlatformFileExt on PlatformFile {
+  Future<Uint8List> readProfileBytes() async {
+    try {
+      return await readAsBytes();
+    } finally {
+      if (Platform.isIOS && uri.scheme == 'file') {
+        final copy = File.fromUri(uri);
+        final root = Directory.systemTemp.uri.resolve('flutter_file_picker/');
+        if (copy.parent.parent.uri == root) await copy.safeDelete();
+      }
+    }
+  }
+
   Future<Uint8List> readBytes() {
     return readAsBytes();
   }

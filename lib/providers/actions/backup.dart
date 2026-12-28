@@ -111,17 +111,28 @@ class BackupAction extends _$BackupAction {
     MigrationData data,
     RestoreOption option, {
     String? stagingDirPath,
+    bool? isIOS,
   }) async {
+    final ios = isIOS ?? Platform.isIOS;
     final configMap = data.configMap;
     final config = option == RestoreOption.onlyProfiles || configMap == null
         ? null
         : Config.fromJson(configMap);
+    var skippedTailnet =
+        ios &&
+        config != null &&
+        configMap?.containsKey('tailscale') == true &&
+        config.tailscale != ref.read(tailscaleSettingProvider);
     if (data.snapshot case final snapshot?) {
       final strategy = ref.read(appSettingProvider).restoreStrategy;
       final previousProviders = await database.clashProvidersDao.query().get();
       final putBack = stagingDirPath == null
           ? null
-          : await _copyStagedFiles(snapshot, stagingDirPath);
+          : await _copyStagedFiles(
+              snapshot,
+              stagingDirPath,
+              onSkippedTailnet: ios ? () => skippedTailnet = true : null,
+            );
       try {
         await database.restore(
           snapshot,
@@ -134,9 +145,14 @@ class BackupAction extends _$BackupAction {
       await _clearReplacedProviderCaches(previousProviders);
     }
     if (config != null) {
-      _restoreSettings(config, configMap?['patchClashConfig']);
+      _restoreSettings(config, configMap?['patchClashConfig'], ios);
     }
-    if (data.snapshot == null) return;
+    if (skippedTailnet && ref.mounted) {
+      await showSkippedTailnet(
+        currentAppLocalizations.iosRestoreSkippedTailnet,
+      );
+    }
+    if (data.snapshot == null || !ref.mounted) return;
     final action = ref.read(mitmModulesActionProvider.notifier);
     await action.recheckConsent();
     await action.clean();
@@ -145,7 +161,12 @@ class BackupAction extends _$BackupAction {
     }
   }
 
-  void _restoreSettings(Config config, Object? patchJson) {
+  Future<void> showSkippedTailnet(String message) => dialogs.showAlert(
+    title: currentAppLocalizations.restore,
+    message: TextSpan(text: message),
+  );
+
+  void _restoreSettings(Config config, Object? patchJson, bool ios) {
     // A desktop backup carries no package lists; the apps picked here stay.
     final accessControlProps = config.vpnProps.accessControlProps.hasPackages
         ? config.vpnProps.accessControlProps
@@ -156,10 +177,12 @@ class BackupAction extends _$BackupAction {
         davProps: config.davProps ?? ref.read(davSettingProvider),
         // A backup carries no auth key, and another device's inbound ports
         // grant nothing on this one.
-        tailscale: config.tailscale.copyWith(
-          authKey: ref.read(tailscaleSettingProvider).authKey,
-          inbound: ref.read(tailscaleSettingProvider).inbound,
-        ),
+        tailscale: ios
+            ? ref.read(tailscaleSettingProvider)
+            : config.tailscale.copyWith(
+                authKey: ref.read(tailscaleSettingProvider).authKey,
+                inbound: ref.read(tailscaleSettingProvider).inbound,
+              ),
         vpnProps: config.vpnProps.copyWith(
           accessControlProps: accessControlProps,
         ),
@@ -174,14 +197,25 @@ class BackupAction extends _$BackupAction {
   /// is how a restore whose rows fail takes them back out.
   Future<Future<void> Function()> _copyStagedFiles(
     DatabaseSnapshot snapshot,
-    String stagingDirPath,
-  ) async {
+    String stagingDirPath, {
+    required VoidCallback? onSkippedTailnet,
+  }) async {
     final homeDirPath = await appPath.homeDirPath;
     final replacedDirPath = join(stagingDirPath, 'replaced');
     final changes = <String, File?>{};
     for (final entry in BackupEntries.ofData(snapshot)) {
       final staged = File(BackupEntries.resolve(stagingDirPath, entry));
-      if (await staged.exists()) changes[entry] = staged;
+      if (!await staged.exists()) continue;
+      if (onSkippedTailnet != null &&
+          entry.startsWith('$profilesDirectoryName/')) {
+        final prepared = await prepareIosProfile(await staged.readAsBytes());
+        if (prepared.node != null || prepared.removedMesh) {
+          prepared.node?.takeKey();
+          onSkippedTailnet();
+        }
+        await staged.writeAsBytes(prepared.bytes);
+      }
+      changes[entry] = staged;
     }
     final sources = {
       if (snapshot.mitmModules.any((module) => module.isRemote))

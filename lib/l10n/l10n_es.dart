@@ -5123,6 +5123,50 @@ class AppLocalizationsEs extends AppLocalizations {
   String get enableTailscale => 'Activar Tailscale';
 
   @override
+  String get iosSimulatorVpnUnavailable =>
+      'La VPN requiere un iPhone o iPad físico. No está disponible en el simulador.';
+
+  @override
+  String get iosTailnetInvalid =>
+      'No se pueden importar estos ajustes de Tailscale. Usa un solo nodo persistente con UDP activado y un servidor de control HTTPS, o elimina el nodo e inicia sesión en FlClash.';
+
+  @override
+  String get iosTailnetReference =>
+      'El perfil usa el proxy de Tailscale fuera de las tres reglas admitidas. Elimina esas referencias antes de importar.';
+
+  @override
+  String get iosTailnetImport =>
+      '¿Cambiar a este perfil y usar sus ajustes de Tailscale en todos los perfiles? Esto puede interrumpir la conexión actual.';
+
+  @override
+  String get iosTailnetKeep => 'Conservar ajustes';
+
+  @override
+  String get iosRestoreSkippedTailnet =>
+      'Se omitieron los ajustes y las claves de Tailscale de la copia de seguridad. Este dispositivo conservó sus ajustes. Para conectarte, importa el archivo YAML original o inicia sesión en Tailscale desde FlClash.';
+
+  @override
+  String get iosTailnetKey =>
+      'La clave se usa una sola vez si necesitas iniciar sesión al conectar la VPN. No se guarda y se descarta al cambiar de perfil o cerrar la aplicación.';
+
+  @override
+  String get iosTailnetLogin =>
+      'Inicia la VPN y abre Estado para iniciar sesión en el navegador.';
+
+  @override
+  String get iosTailnetMode =>
+      'Los modos Directo y Global omiten las reglas que bloquean el tráfico de la red Tailscale cuando está desactivada. Usa el modo Reglas para mantener la protección.';
+
+  @override
+  String iosProcessRules(Object count) {
+    return 'iOS no identifica la aplicación de origen. Reglas de proceso que no se aplicarán: $count. La siguiente regla que coincida decidirá la ruta.';
+  }
+
+  @override
+  String get iosRuleOrder =>
+      'Estas reglas se aplican después de las tres de Tailscale y antes de las del perfil. iOS no puede identificar nombres de proceso, rutas ni ID de usuario.';
+
+  @override
   String get tailnetProxy => 'Proxy ascendente';
 
   @override
@@ -5315,6 +5359,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get deviceName => 'Nombre del dispositivo';
+
+  @override
+  String get iosDeviceNameInvalid =>
+      'Usa hasta 63 letras (A–Z), dígitos o guiones. Empieza y termina con una letra o un dígito.';
+
+  @override
+  String get iosVpnNeedsProfile =>
+      'Selecciona un perfil o activa Tailscale antes de iniciar la VPN.';
 
   @override
   String get controlServer => 'Servidor de control';

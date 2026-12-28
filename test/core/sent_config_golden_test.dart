@@ -14,7 +14,7 @@ import 'api/schema_core.dart';
 /// with `flutter test --update-goldens` after checking the change.
 const _fixtures = 'test/fixtures/sent_config';
 
-const _platforms = ['android', 'macos', 'windows', 'linux'];
+const _platforms = ['android', 'ios', 'macos', 'windows', 'linux'];
 
 const _table = 'test/fixtures/sent_config_keys.md';
 

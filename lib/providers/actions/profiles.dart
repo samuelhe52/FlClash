@@ -1,11 +1,60 @@
 part of '../action.dart';
 
+final class _ImportReview {
+  ImportedTailnet? node;
+  int processRules = 0;
+
+  void capture(ImportedTailnet? imported, int count) {
+    node = imported;
+    processRules = count;
+  }
+}
+
 @Riverpod(keepAlive: true)
 class ProfilesAction extends _$ProfilesAction {
   CoreController get _core => ref.read(coreHandlerProvider);
 
+  bool get iosProfiles => Platform.isIOS;
+
+  DecryptProfile? get _decrypt => iosProfiles
+      ? (path, key) async =>
+            (await _core.api.decryptConfig(path, key)).text ?? ''
+      : null;
+
   Future<String?> _validateProfile(String path, String key) =>
       _core.validateProfile(path, key);
+
+  final _reviews = SerialTaskScheduler();
+
+  Future<void> _offerReview(Profile saved, _ImportReview review) =>
+      _reviews.run(() async {
+        if (!ref.mounted) {
+          review.node?.takeKey();
+          return;
+        }
+        final setup = ref.read(setupActionProvider.notifier);
+        final current = ref.read(profileProvider(saved.id));
+        if (!_matchesImport(saved, current)) {
+          review.node?.takeKey();
+          return;
+        }
+        await setup.reviewIosProfile(
+          current!,
+          review.node,
+          review.processRules,
+        );
+      });
+
+  Future<Profile> _import(
+    Future<Profile> Function(ReviewProfile? review) save, {
+    bool interactive = true,
+  }) async {
+    final review = iosProfiles && interactive ? _ImportReview() : null;
+    final saved = await save(review?.capture);
+    putProfile(saved);
+    if (review != null) await _offerReview(saved, review);
+    return saved;
+  }
 
   @override
   void build() {}
@@ -53,7 +102,11 @@ class ProfilesAction extends _$ProfilesAction {
   }
 
   Future<String?> validateConfigWithData(List<int> data) async {
-    return _core.validateConfigWithData(data);
+    if (!Platform.isIOS) return _core.validateConfigWithData(data);
+    final prepared = await prepareIosProfile(
+      data is Uint8List ? data : Uint8List.fromList(data),
+    );
+    return _core.validateConfigWithData(prepared.bytes);
   }
 
   void putProfile(Profile profile) {
@@ -152,6 +205,11 @@ class ProfilesAction extends _$ProfilesAction {
   }
 
   Future<void> saveProfile(Profile profile) {
+    if (iosProfiles) {
+      final before = ref.read(profileProvider(profile.id));
+      if (before == null) return Future.value();
+      return _updateProfile(profile, interactive: true, editing: before);
+    }
     ref.read(profilesProvider.notifier).put(profile);
     return updateProfile(profile);
   }
@@ -159,12 +217,15 @@ class ProfilesAction extends _$ProfilesAction {
   /// A download under way for [profile] no longer lands on the saved config.
   Future<void> saveContent(Profile profile, Uint8List bytes) async {
     final keys = ref.read(updatingKeysProvider.notifier);
-    final saved = await profile.saveFile(
-      bytes,
-      validate: _validateProfile,
-      onWrite: () => keys.stopKeys([profile.updatingKey]),
+    await _import(
+      (review) => profile.saveFile(
+        bytes,
+        validate: _validateProfile,
+        decrypt: _decrypt,
+        review: review,
+        onWrite: () => keys.stopKeys([profile.updatingKey]),
+      ),
     );
-    putProfile(saved);
   }
 
   Future<void> restoreFile(Profile profile) async {
@@ -174,27 +235,50 @@ class ProfilesAction extends _$ProfilesAction {
   }
 
   /// Null, nothing written, once [profile] is gone or reads from another URL.
-  Future<Profile?> _refresh(Profile profile, {bool ifMissing = false}) async {
+  Future<Profile?> _refresh(
+    Profile profile, {
+    bool ifMissing = false,
+    Profile? editing,
+    _ImportReview? review,
+  }) async {
     final keys = ref.read(updatingKeysProvider.notifier);
+    final expected = editing ?? profile;
+    if (review != null) keys.stopKeys([profile.updatingKey]);
     final operation = keys.start(profile.updatingKey);
-    bool isCurrent() =>
-        ref.read(profilesProvider).getProfile(profile.id)?.url == profile.url &&
-        keys.isActive(profile.updatingKey, operation);
+    bool isCurrent() {
+      if (!ref.mounted || !keys.isActive(profile.updatingKey, operation)) {
+        return false;
+      }
+      final current = ref.read(profilesProvider).getProfile(profile.id);
+      if (!iosProfiles) return current?.url == expected.url;
+      return current?.label == expected.label &&
+          _matchesImport(expected, current);
+    }
+
     try {
       if (ifMissing && await (await profile.file).exists()) return null;
       if (!isCurrent()) return null;
       final updated = await profile.refresh(
         validate: _validateProfile,
         accept: isCurrent,
+        decrypt: _decrypt,
+        review: review?.capture,
       );
+      if (!ref.mounted) return null;
       final latest = ref.read(profilesProvider).getProfile(profile.id);
       if (latest == null) {
         await clearEffect(profile.id);
         return null;
       }
-      if (updated == null) return null;
+      if (updated == null || !isCurrent()) return null;
+      final settings = editing == null ? latest : updated;
       final saved = latest.copyWith(
-        label: latest.label.takeFirstValid([updated.label]),
+        label: settings.label.takeFirstValid([updated.label]),
+        url: settings.url,
+        ageSecretKey: settings.ageSecretKey,
+        autoUpdate: settings.autoUpdate,
+        autoUpdateDuration: settings.autoUpdateDuration,
+        trustInbounds: settings.trustInbounds,
         subscriptionInfo: updated.subscriptionInfo,
         lastUpdateDate: updated.lastUpdateDate,
       );
@@ -206,9 +290,40 @@ class ProfilesAction extends _$ProfilesAction {
   }
 
   /// [ifMissing] leaves a profile alone that has its config by now.
-  Future<void> updateProfile(Profile profile, {bool ifMissing = false}) async {
-    final newProfile = await _refresh(profile, ifMissing: ifMissing);
-    if (newProfile == null) return;
+  Future<void> updateProfile(
+    Profile profile, {
+    bool ifMissing = false,
+    bool interactive = false,
+  }) => _updateProfile(
+    profile,
+    ifMissing: ifMissing,
+    interactive: interactive && !ifMissing,
+  );
+
+  Future<void> _updateProfile(
+    Profile profile, {
+    bool ifMissing = false,
+    required bool interactive,
+    Profile? editing,
+  }) async {
+    final review = iosProfiles && interactive ? _ImportReview() : null;
+    final newProfile = await _refresh(
+      profile,
+      ifMissing: ifMissing,
+      editing: editing,
+      review: review,
+    );
+    if (newProfile == null) {
+      review?.node?.takeKey();
+      return;
+    }
+    if (review != null) {
+      await _offerReview(newProfile, review);
+      if (!ref.mounted ||
+          !_matchesImport(newProfile, ref.read(profileProvider(profile.id)))) {
+        return;
+      }
+    }
     if (profile.id == ref.read(currentProfileIdProvider)) {
       ref
           .read(setupActionProvider.notifier)
@@ -231,20 +346,24 @@ class ProfilesAction extends _$ProfilesAction {
   Future<void> addProfileFormFile() async {
     final platformFile = await globalState.safeRun(picker.pickerFile);
     if (platformFile == null) return;
-    final bytes = await platformFile.readBytes();
+    final bytes = await platformFile.readProfileBytes();
     globalState.navigatorKey.currentState?.popUntil((route) => route.isFirst);
     ref.read(currentPageLabelProvider.notifier).toProfiles();
-    final profile = await globalState.loadingRun(
+    await globalState.loadingRun(
       tag: LoadingTag.profiles,
       () => _withAgeSecretKey(
         Profile.normal(label: platformFile.name),
-        (profile) => profile.saveFile(bytes, validate: _validateProfile),
+        (profile) => _import(
+          (review) => profile.saveFile(
+            bytes,
+            validate: _validateProfile,
+            decrypt: _decrypt,
+            review: review,
+          ),
+        ),
       ),
       title: currentAppLocalizations.addProfile,
     );
-    if (profile != null) {
-      putProfile(profile);
-    }
   }
 
   int addCustomProfile(String label) {
@@ -256,9 +375,48 @@ class ProfilesAction extends _$ProfilesAction {
   void touchProfile(int id) {
     final profile = ref.read(profilesProvider).getProfile(id);
     if (profile == null) return;
+    final touched = profile.copyWith(lastUpdateDate: DateTime.now());
     ref
-        .read(profilesProvider.notifier)
-        .put(profile.copyWith(lastUpdateDate: DateTime.now()));
+        .read(setupActionProvider.notifier)
+        ._finishCustomEdit
+        ?.call(profile, touched);
+    ref.read(profilesProvider.notifier).put(touched);
+  }
+
+  Future<int?> importCustomSource(
+    int profileId,
+    Uint8List bytes, {
+    required Future<bool> Function() accept,
+    bool? isIOS,
+  }) async {
+    final prepared = (isIOS ?? Platform.isIOS)
+        ? await prepareIosProfile(bytes)
+        : null;
+    final config = await readCustomImport(profileId, prepared?.bytes ?? bytes);
+    if (!await accept() ||
+        !ref.mounted ||
+        ref.read(profileProvider(profileId))?.type != ProfileType.custom) {
+      prepared?.node?.takeKey();
+      return null;
+    }
+    if (prepared != null && ref.read(currentProfileIdProvider) == profileId) {
+      ref.read(setupActionProvider.notifier)._discardImport?.call();
+    }
+    await importCustomProfile(profileId, config);
+    if (prepared != null && ref.mounted) {
+      touchProfile(profileId);
+      final profile = ref.read(profileProvider(profileId));
+      if (profile == null) {
+        prepared.node?.takeKey();
+        return null;
+      }
+      await _reviews.run(
+        () => ref
+            .read(setupActionProvider.notifier)
+            .reviewIosProfile(profile, prepared.node, prepared.processRules),
+      );
+    }
+    return config.skipped;
   }
 
   Future<CustomProfileImport> readCustomImport(
@@ -349,6 +507,7 @@ class ProfilesAction extends _$ProfilesAction {
             await profile.saveFile(
               utf8.encode(content),
               validate: _validateProfile,
+              decrypt: _decrypt,
             ),
           ),
         );
@@ -429,7 +588,7 @@ class ProfilesAction extends _$ProfilesAction {
             ),
       title: currentAppLocalizations.addProfile,
     );
-    if (profile != null) {
+    if (profile != null && link.isShareLink) {
       putProfile(profile);
     }
   }
@@ -450,18 +609,27 @@ class ProfilesAction extends _$ProfilesAction {
           else if (link == shareLinks.first)
             (profile: Profile.normal(), shareLinks: shareLinks),
       ],
-      (item) async => putProfile(
-        await (item.shareLinks.isEmpty
-            ? _download(item.profile)
-            : _fromShareLinks(item.profile, item.shareLinks)),
-      ),
+      (item) async {
+        if (item.shareLinks.isNotEmpty) {
+          putProfile(await _fromShareLinks(item.profile, item.shareLinks));
+        } else {
+          await _download(item.profile, interactive: false);
+        }
+      },
       concurrency: maxConcurrentImports,
       tag: LoadingTag.profiles,
     );
   }
 
-  Future<Profile> _download(Profile profile) =>
-      profile.update(validate: _validateProfile);
+  Future<Profile> _download(Profile profile, {bool interactive = true}) =>
+      _import(
+        (review) => profile.update(
+          validate: _validateProfile,
+          decrypt: _decrypt,
+          review: review,
+        ),
+        interactive: interactive,
+      );
 
   Future<Profile> _withAgeSecretKey(
     Profile profile,
