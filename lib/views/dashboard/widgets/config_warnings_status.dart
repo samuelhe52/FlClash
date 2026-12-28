@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
@@ -83,6 +86,33 @@ List<String> _namesOf(List<ConfigWarning> group) => group.length == 1
 
 List<LiveStatus> watchConfigWarningStatuses(WidgetRef ref) {
   final groups = ref.watch(liveConfigWarningGroupsProvider);
+  if (Platform.isIOS && ref.watch(coreStatusProvider) == CoreStatus.connected) {
+    final count = ref.watch(
+      activeRulesProvider.select((r) => r.asData?.value.processRules ?? 0),
+    );
+    final skipsRules = ref.watch(
+      patchClashConfigProvider.select((s) => s.mode != Mode.rule),
+    );
+    if (count > 0 || skipsRules) {
+      final l = ref.context.appLocalizations;
+      return [
+        WarningsStatus([
+          for (final message in [
+            if (count > 0) l.iosProcessRules(count),
+            if (skipsRules) l.iosTailnetMode,
+          ])
+            [
+              ConfigWarning(
+                level: ConfigWarningLevel.warning,
+                path: 'rules',
+                message: message,
+              ),
+            ],
+          ...groups,
+        ]),
+      ];
+    }
+  }
   return [if (groups.isNotEmpty) WarningsStatus(groups)];
 }
 

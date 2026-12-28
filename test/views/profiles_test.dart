@@ -25,7 +25,11 @@ class _PendingDownload extends ProfilesAction {
   final started = <int>[];
 
   @override
-  Future<void> updateProfile(Profile profile, {bool ifMissing = false}) {
+  Future<void> updateProfile(
+    Profile profile, {
+    bool ifMissing = false,
+    bool interactive = false,
+  }) {
     started.add(profile.id);
     return pending.future;
   }

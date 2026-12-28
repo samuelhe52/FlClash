@@ -241,10 +241,10 @@ void main() {
     test('follow what each platform can open', () {
       expect(transparentPortsOf('linux'), (redir: true, tproxy: true));
       expect(transparentPortsOf('android'), (redir: true, tproxy: true));
+      expect(transparentPortsOf('ios'), (redir: false, tproxy: false));
       expect(transparentPortsOf('macos'), (redir: true, tproxy: false));
       expect(transparentPortsOf('windows'), (redir: false, tproxy: false));
     });
-
     test('a port the platform cannot open is sent as 0 and kept', () {
       const config = PatchClashConfig(redirPort: 7892, tproxyPort: 7894);
       Map<String, Object?> inbound(TransparentPorts ports) =>

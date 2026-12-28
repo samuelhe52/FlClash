@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:flutter/services.dart';
@@ -739,6 +741,7 @@ abstract class Config with _$Config {
           dashboardWidgets: platformDefaultDashboardWidgets,
         ),
         networkProps: NetworkProps(bypassDomain: platformDefaultBypassDomain),
+        tailscale: Tailscale(acceptRoutes: Platform.isIOS),
       );
     }
     return Config.fromJson(json);

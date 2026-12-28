@@ -33,7 +33,7 @@ extension ModelApi on CoreApi {
   Future<String> dumpRules(String profilePath) async =>
       (await dumpRuleSet(profilePath)).text ?? '';
 
-  Future<RuleTable> getRules() async => RuleTable.fromJson(await ruleList());
+  Future<RuleTable> getRules() => ruleList(RuleTable.fromJson);
 
   Future<OutboundIpResult> probeOutboundIp(
     OutboundIpParams params, {

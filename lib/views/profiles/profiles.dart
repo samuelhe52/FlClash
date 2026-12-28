@@ -21,7 +21,9 @@ import 'resources.dart';
 
 Future<void> syncProfile(WidgetRef ref, Profile profile) async {
   await globalState.safeRun(
-    () => ref.read(profilesActionProvider.notifier).updateProfile(profile),
+    () => ref
+        .read(profilesActionProvider.notifier)
+        .updateProfile(profile, interactive: true),
     silence: false,
   );
 }

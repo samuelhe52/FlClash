@@ -305,7 +305,7 @@ abstract interface class CoreApi {
 
   Future<TextOutput> dumpRuleSet(String profilePath, {String? outputFile});
 
-  Future<Object?> ruleList();
+  Future<T> ruleList<T>(T Function(Object?) decode);
 
   Future<RuleSetInfoDto> inspectRuleSet(String name, {String? url});
 

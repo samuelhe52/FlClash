@@ -5,11 +5,13 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'constant.dart' as constant;
 
 extension PackageInfoExtension on PackageInfo {
-  String get ua => [
-    '${constant.appName}/v$version',
-    'clash-verge',
-    'Platform/${Platform.operatingSystem}',
-  ].join(' ');
+  String get ua => Platform.isIOS
+      ? 'ClashMetaForAndroid/2.11.12.Meta-Alpha-2'
+      : [
+          '${constant.appName}/v$version',
+          'clash-verge',
+          'Platform/${Platform.operatingSystem}',
+        ].join(' ');
 }
 
 const releaseNotesBeginMarker = '<!-- flclash:changelog:begin -->';

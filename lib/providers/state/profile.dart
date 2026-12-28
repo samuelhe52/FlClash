@@ -34,7 +34,7 @@ Future<ProfilePreview?> sourcePreview(Ref ref, int profileId) async {
   if (type == null || type == ProfileType.custom) {
     return null;
   }
-  if (scriptId != null) {
+  if (!Platform.isIOS && scriptId != null) {
     await ref.watch(
       scriptsProvider.selectAsync(
         (scripts) => scripts.firstWhereOrNull((item) => item.id == scriptId),
@@ -134,18 +134,20 @@ ProfileOverrides profileOverrides(Ref ref, int? profileId) {
 @riverpod
 Future<SetupState> setupState(Ref ref, int? profileId) async {
   final profile = ref.watch(profileProvider(profileId));
-  final scriptId = profile?.scriptId;
+  final scriptId = Platform.isIOS ? null : profile?.scriptId;
   final profileLastUpdateDate = profile?.lastUpdateDate?.millisecondsSinceEpoch;
   final profileType = profile?.type ?? ProfileType.file;
   final overrides = ref.watch(profileOverridesProvider(profileId));
   final allProfileProviders = ref.watch(profileProvidersProvider);
-  final mitmOn = ref.watch(
-    patchClashConfigProvider.select((state) => state.mitm.enable),
-  );
+  final mitmOn =
+      !Platform.isIOS &&
+      ref.watch(patchClashConfigProvider.select((state) => state.mitm.enable));
   final installedMitmModules = mitmOn
       ? ref.watch(mitmModulesProvider.future)
       : null;
-  final mitmModules = ref.watch(enabledMitmModulesProvider.future);
+  final mitmModules = Platform.isIOS
+      ? null
+      : ref.watch(enabledMitmModulesProvider.future);
   List<ProxyGroup> proxyGroups = [];
   List<Rule> rules = [];
   List<Rule> addedRules = [];
@@ -174,7 +176,7 @@ Future<SetupState> setupState(Ref ref, int? profileId) async {
   return SetupState(
     mitmModules: mitmModuleSourcesOf(
       await installedMitmModules ?? const [],
-      await mitmModules,
+      await mitmModules ?? const [],
     ),
     clashProviders: clashProviders,
     profileProviders: profileProviders,

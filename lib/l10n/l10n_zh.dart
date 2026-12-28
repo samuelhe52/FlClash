@@ -4802,6 +4802,47 @@ class AppLocalizationsZh extends AppLocalizations {
   String get enableTailscale => '启用 Tailscale';
 
   @override
+  String get iosSimulatorVpnUnavailable =>
+      'VPN 需要在 iPhone 或 iPad 真机上运行，模拟器不支持。';
+
+  @override
+  String get iosTailnetInvalid =>
+      '无法导入这些 Tailscale 设置。请仅使用一个启用 UDP 的持久节点和 HTTPS 控制服务器，或移除该节点后在 FlClash 中登录。';
+
+  @override
+  String get iosTailnetReference =>
+      '除了支持的三条 Tailscale 规则，配置中还有其他地方引用了该代理。请移除这些引用后再导入。';
+
+  @override
+  String get iosTailnetImport => '切换到此配置，并将其中的 Tailscale 设置用于所有配置？这可能会中断当前连接。';
+
+  @override
+  String get iosTailnetKeep => '保留应用设置';
+
+  @override
+  String get iosRestoreSkippedTailnet =>
+      '已跳过备份中的 Tailscale 设置和密钥，保留本机设置。如需连接，请导入原始 YAML 文件，或在 FlClash 中登录 Tailscale。';
+
+  @override
+  String get iosTailnetKey => 'VPN 连接时如需登录，密钥将仅使用一次，不会保存。切换配置或退出应用会丢弃密钥。';
+
+  @override
+  String get iosTailnetLogin => '启动 VPN 后，打开“状态”即可通过浏览器登录。';
+
+  @override
+  String get iosTailnetMode =>
+      'Tailscale 关闭时，直连和全局模式会跳过阻止访问 Tailscale 网络的规则。如需保护，请使用规则模式。';
+
+  @override
+  String iosProcessRules(Object count) {
+    return 'iOS 无法识别来源应用，$count 条进程规则不会匹配。流量将按下一条匹配的规则转发。';
+  }
+
+  @override
+  String get iosRuleOrder =>
+      '这些规则排在三条 Tailscale 规则之后、原配置规则之前。iOS 无法匹配进程名、路径或用户 ID。';
+
+  @override
   String get tailnetProxy => '前置代理';
 
   @override
@@ -4978,6 +5019,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get deviceName => '设备名称';
+
+  @override
+  String get iosDeviceNameInvalid => '限 63 个字符，只能使用英文字母、数字和连字符。首尾须为字母或数字。';
+
+  @override
+  String get iosVpnNeedsProfile => '请先选择配置或启用 Tailscale，再启动 VPN。';
 
   @override
   String get controlServer => '控制服务器';

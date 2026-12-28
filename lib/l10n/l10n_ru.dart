@@ -5074,6 +5074,50 @@ class AppLocalizationsRu extends AppLocalizations {
   String get enableTailscale => 'Включить Tailscale';
 
   @override
+  String get iosSimulatorVpnUnavailable =>
+      'Для VPN нужен физический iPhone или iPad. В симуляторе VPN недоступен.';
+
+  @override
+  String get iosTailnetInvalid =>
+      'Не удаётся импортировать настройки Tailscale. Используйте один постоянный узел с UDP и сервер управления с HTTPS или удалите узел и войдите через FlClash.';
+
+  @override
+  String get iosTailnetReference =>
+      'Профиль использует прокси Tailscale за пределами трёх поддерживаемых правил. Перед импортом удалите эти ссылки.';
+
+  @override
+  String get iosTailnetImport =>
+      'Переключиться на этот профиль и использовать его настройки Tailscale для всех профилей? Текущее подключение может прерваться.';
+
+  @override
+  String get iosTailnetKeep => 'Оставить настройки';
+
+  @override
+  String get iosRestoreSkippedTailnet =>
+      'Настройки и ключи Tailscale из резервной копии пропущены. На устройстве сохранены текущие настройки. Для подключения импортируйте исходный файл YAML или войдите в Tailscale через FlClash.';
+
+  @override
+  String get iosTailnetKey =>
+      'Ключ используется один раз, если при подключении VPN требуется вход. Ключ не сохраняется и удаляется при смене профиля или закрытии приложения.';
+
+  @override
+  String get iosTailnetLogin =>
+      'Запустите VPN и откройте раздел «Статус», чтобы войти через браузер.';
+
+  @override
+  String get iosTailnetMode =>
+      'В прямом и глобальном режимах не действуют правила блокировки трафика сети Tailscale, когда она отключена. Для защиты используйте режим правил.';
+
+  @override
+  String iosProcessRules(Object count) {
+    return 'iOS не определяет приложение-источник. Количество неработающих правил для процессов: $count. Маршрут определит следующее подходящее правило.';
+  }
+
+  @override
+  String get iosRuleOrder =>
+      'Эти правила действуют после трёх правил Tailscale и до правил профиля. iOS не позволяет определить имя или путь процесса и идентификатор пользователя.';
+
+  @override
   String get tailnetProxy => 'Вышестоящий прокси';
 
   @override
@@ -5264,6 +5308,14 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get deviceName => 'Имя устройства';
+
+  @override
+  String get iosDeviceNameInvalid =>
+      'До 63 символов: латинские буквы, цифры и дефисы. В начале и конце — только буква или цифра.';
+
+  @override
+  String get iosVpnNeedsProfile =>
+      'Перед запуском VPN выберите профиль или включите Tailscale.';
 
   @override
   String get controlServer => 'Сервер управления';

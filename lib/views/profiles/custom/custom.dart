@@ -148,7 +148,7 @@ class _CustomProfileViewState extends ConsumerState<CustomProfileView> {
     if (file == null || !mounted) {
       return;
     }
-    await _import(file.readBytes);
+    await _import(file.readProfileBytes);
   }
 
   Future<void> _import(Future<Uint8List> Function() readBytes) async {
@@ -157,30 +157,25 @@ class _CustomProfileViewState extends ConsumerState<CustomProfileView> {
       _importing = true;
     });
     try {
-      final config = await globalState.safeRun(
-        () async => _profilesAction.readCustomImport(
+      final count = await globalState.safeRun(
+        () async => _profilesAction.importCustomSource(
           widget.profileId,
           await readBytes(),
+          accept: () async {
+            if (!mounted) return false;
+            if (_isEmpty) return true;
+            final res = await dialogs.showMessage(
+              message: TextSpan(text: appLocalizations.importConfigReplaceTip),
+              destructive: true,
+              confirmText: appLocalizations.replace,
+            );
+            return res == true && mounted;
+          },
         ),
         silence: false,
         title: appLocalizations.import,
       );
-      if (config == null || !mounted) {
-        return;
-      }
-      if (!_isEmpty) {
-        final res = await dialogs.showMessage(
-          message: TextSpan(text: appLocalizations.importConfigReplaceTip),
-          destructive: true,
-          confirmText: appLocalizations.replace,
-        );
-        if (res != true || !mounted) {
-          return;
-        }
-      }
-      await _profilesAction.importCustomProfile(widget.profileId, config);
-      final count = config.skipped;
-      if (count > 0 && mounted) {
+      if (count != null && count > 0 && mounted) {
         unawaited(
           dialogs.showAlert(
             title: appLocalizations.import,

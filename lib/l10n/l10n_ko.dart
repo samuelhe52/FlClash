@@ -4931,6 +4931,49 @@ class AppLocalizationsKo extends AppLocalizations {
   String get enableTailscale => 'Tailscale 사용';
 
   @override
+  String get iosSimulatorVpnUnavailable =>
+      'VPN은 실제 iPhone 또는 iPad에서만 사용할 수 있습니다. 시뮬레이터에서는 사용할 수 없습니다.';
+
+  @override
+  String get iosTailnetInvalid =>
+      '이 Tailscale 설정을 가져올 수 없습니다. UDP를 사용하는 영구 노드 한 개와 HTTPS 제어 서버를 사용하거나 노드를 삭제한 뒤 FlClash에서 로그인하세요.';
+
+  @override
+  String get iosTailnetReference =>
+      '지원되는 세 가지 규칙 외에 다른 곳에서도 Tailscale 프록시를 참조합니다. 해당 참조를 삭제한 뒤 가져오세요.';
+
+  @override
+  String get iosTailnetImport =>
+      '이 프로필로 전환하고 모든 프로필에 이 Tailscale 설정을 적용할까요? 현재 연결이 끊길 수 있습니다.';
+
+  @override
+  String get iosTailnetKeep => '앱 설정 유지';
+
+  @override
+  String get iosRestoreSkippedTailnet =>
+      '백업의 Tailscale 설정과 키를 건너뛰고 이 기기의 설정을 유지했습니다. 연결하려면 원본 YAML 파일을 가져오거나 FlClash에서 Tailscale에 로그인하세요.';
+
+  @override
+  String get iosTailnetKey =>
+      'VPN 연결 시 로그인이 필요한 경우에만 키를 한 번 사용합니다. 키는 저장되지 않으며 프로필을 전환하거나 앱을 종료하면 삭제됩니다.';
+
+  @override
+  String get iosTailnetLogin => 'VPN을 시작하고 상태를 열어 브라우저에서 로그인하세요.';
+
+  @override
+  String get iosTailnetMode =>
+      '직접 연결 및 전역 모드는 Tailscale이 꺼져 있을 때 내부망 트래픽을 차단하는 규칙을 건너뜁니다. 보호를 유지하려면 규칙 모드를 사용하세요.';
+
+  @override
+  String iosProcessRules(Object count) {
+    return 'iOS에서는 요청을 보낸 앱을 식별할 수 없어 프로세스 규칙 $count개가 적용되지 않습니다. 다음으로 일치하는 규칙에 따라 경로가 결정됩니다.';
+  }
+
+  @override
+  String get iosRuleOrder =>
+      '이 규칙은 Tailscale 규칙 세 개 다음, 프로필 규칙 전에 적용됩니다. iOS에서는 프로세스 이름, 경로 또는 사용자 ID를 확인할 수 없습니다.';
+
+  @override
   String get tailnetProxy => '업스트림 프록시';
 
   @override
@@ -5112,6 +5155,13 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get deviceName => '기기 이름';
+
+  @override
+  String get iosDeviceNameInvalid =>
+      '영문자, 숫자, 하이픈으로 63자 이내로 입력하세요. 처음과 끝에는 영문자나 숫자만 쓸 수 있습니다.';
+
+  @override
+  String get iosVpnNeedsProfile => 'VPN을 시작하기 전에 프로필을 선택하거나 Tailscale을 켜세요.';
 
   @override
   String get controlServer => '제어 서버';
