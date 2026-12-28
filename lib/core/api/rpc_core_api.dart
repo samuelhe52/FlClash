@@ -336,7 +336,7 @@ final class RpcCoreApi implements CoreApi {
       );
 
   @override
-  Future<Object?> ruleList() => _call('rule.list', (r) => _object(r));
+  Future<T> ruleList<T>(Decoder<T> decode) => _call('rule.list', decode);
 
   @override
   Future<RuleSetInfoDto> inspectRuleSet(String name, {String? url}) => _call(

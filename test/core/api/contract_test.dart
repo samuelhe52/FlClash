@@ -155,7 +155,7 @@ final Map<String, _Call> _calls = {
   'provider.update': (api) => api.updateProvider('p'),
   'provider.sideLoad': (api) => api.sideLoadProvider('p', 'data'),
   'ruleSet.dump': (api) => api.dumpRuleSet('/p.yaml', outputFile: '/out'),
-  'rule.list': (api) => api.ruleList(),
+  'rule.list': (api) => api.ruleList((r) => r),
   'ruleSet.inspect': (api) => api.inspectRuleSet('r', url: 'http://u'),
   'geo.update': (api) => api.updateGeo('geoip'),
   'traffic.watch': (api) => _first(

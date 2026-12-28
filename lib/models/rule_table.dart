@@ -5,27 +5,36 @@ import 'dart:typed_data';
 class RuleTable {
   final Int64List _hashes;
 
-  const RuleTable._(this._hashes);
+  final int processRules;
+
+  const RuleTable._(this._hashes, this.processRules);
 
   static RuleTable fromJson(Object? result) {
     final rules = (result as Map)['rules'] as List;
     final hashes = Int64List(rules.length);
+    var count = 0;
     for (var index = 0; index < rules.length; index++) {
       final rule = rules[index] as Map;
-      hashes[index] = _hashOf(
-        rule['type'] as String,
-        rule['payload'] as String,
-      );
+      final type = rule['type'] as String;
+      if (_usesProcess(type)) count++;
+      hashes[index] = _hashOf(type, rule['payload'] as String);
     }
-    return RuleTable._(hashes);
+    return RuleTable._(hashes, count);
   }
 
-  factory RuleTable.of(Iterable<({String type, String payload})> rules) =>
-      RuleTable._(
-        Int64List.fromList([
-          for (final rule in rules) _hashOf(rule.type, rule.payload),
-        ]),
-      );
+  static bool _usesProcess(String type) =>
+      type.startsWith('Process') || type == 'Uid';
+
+  factory RuleTable.of(Iterable<({String type, String payload})> rules) {
+    final hashes = Int64List(rules.length);
+    var count = 0;
+    var index = 0;
+    for (final rule in rules) {
+      if (_usesProcess(rule.type)) count++;
+      hashes[index++] = _hashOf(rule.type, rule.payload);
+    }
+    return RuleTable._(hashes, count);
+  }
 
   int get length => _hashes.length;
 

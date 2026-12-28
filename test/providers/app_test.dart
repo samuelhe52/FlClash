@@ -29,15 +29,11 @@ void main() {
       'and kept while it is away', () async {
     final mocks = coreMocks();
     var calls = 0;
-    when(mocks.api.ruleList).thenAnswer((_) async {
+    when(() => mocks.api.ruleList(RuleTable.fromJson)).thenAnswer((_) async {
       calls++;
       return calls == 1
           ? throw StateError('stopped')
-          : {
-              'rules': [
-                {'type': 'MATCH', 'payload': '', 'target': 'DIRECT'},
-              ],
-            };
+          : RuleTable.of([(type: 'MATCH', payload: '')]);
     });
     final container = ProviderContainer(
       overrides: [
