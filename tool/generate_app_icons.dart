@@ -294,7 +294,7 @@ List<IconProduct> _macIconProducts(_AppIcon icon) {
             },
         ],
         'supported-platforms': {
-          'squares': ['macOS'],
+          'squares': ['macOS', 'iOS'],
         },
       })}\n',
     ),

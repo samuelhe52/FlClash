@@ -28,7 +28,7 @@ COMMENT_FILES = $(or $(FILES),$(shell git diff HEAD --name-only --diff-filter=d;
 	fmt fmt-check analyze test coverage lint hooks-test comment-density plugins-check setup-hooks-test \
 	rust-check changelog-verify check precommit \
 	core-build core-fmt core-check core-test core-sent-config core-gate core-schema \
-	package package-android package-windows package-macos package-linux package-dry manifest \
+	package package-android package-windows package-macos package-ios package-linux package-dry manifest \
 	run release-plan clean clean-core
 
 help: ## List every target and variable
@@ -177,6 +177,9 @@ package-windows: ## Package Windows exe and zip (on Windows, elsewhere with DRY=
 
 package-macos: ## Package the macOS dmg (on macOS, elsewhere with DRY=1)
 	$(PACKAGE) macos $(PACKAGE_FLAGS)
+
+package-ios: ## Build on macOS: ARGS=development (default), unsigned, simulator, or 'simulator-test UDID'
+	tool/package_ios.sh $(ARGS)
 
 package-linux: ## Package Linux deb, rpm and AppImage (on Linux, elsewhere with DRY=1)
 	$(PACKAGE) linux $(PACKAGE_FLAGS)
