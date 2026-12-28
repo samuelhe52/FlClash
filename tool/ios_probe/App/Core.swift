@@ -12,18 +12,17 @@ private final class RPC {
     private let network = ["network": "tailscale"]
 
     func open(_ home: URL, _ input: JSON, _ output: inout JSON) throws {
-        let path = Bundle.main.bundleURL.appendingPathComponent("Frameworks/ConcordTsnet.framework/ConcordTsnet").path
-        setenv("CONCORD_TSNET_LIB", path, 1)
-        if input["requireRoute"] != nil, let control = input["controlURL"] as? String,
-           URL(string: control)?.host == "127.0.0.1" {
-            setenv("TS_DEBUG_USE_DERP_HTTP", "true", 1)
-            output["loopbackLab"] = true
+        if input["phase"] != nil {
+            let path = Bundle.main.bundleURL.appendingPathComponent("Frameworks/ConcordTsnet.framework/ConcordTsnet").path
+            setenv("CONCORD_TSNET_LIB", path, 1)
+            library = dlopen(path, RTLD_NOW | RTLD_LOCAL)
+            guard let library, let version = dlsym(library, "cts_abi_version") else { throw Failure("tsnet.load") }
+            let abi = unsafeBitCast(version, to: (@convention(c) () -> Int32).self)()
+            guard abi == 13 else { throw Failure("tsnet.abi") }
+            output["tsnetABI"] = abi
+            if input["requireRoute"] != nil { output["loopbackLab"] = true }
         }
-        library = dlopen(path, RTLD_NOW | RTLD_LOCAL)
-        guard let library, let version = dlsym(library, "cts_abi_version") else { throw Failure("tsnet.load") }
-        let abi = unsafeBitCast(version, to: (@convention(c) () -> Int32).self)()
-        output["tsnetABI"] = abi
-        guard abi == 13, concord_start(nil) == 0 else { throw Failure("core.start") }
+        guard concord_start(nil) == 0 else { throw Failure("core.start") }
         handle = concord_open_callback({ context, bytes, count in
             guard let context, let bytes else { return false }
             let rpc = Unmanaged<RPC>.fromOpaque(context).takeUnretainedValue()

@@ -27,9 +27,9 @@ def require(ok, reason):
         raise Rejected(reason)
 
 
-def simctl(*args, check=True, timeout=45):
+def simctl(*args, check=True, timeout=45, env=None):
     return subprocess.run(['xcrun', 'simctl', *args], capture_output=True, text=True, check=check,
-                          stdin=subprocess.DEVNULL, timeout=timeout)
+                          stdin=subprocess.DEVNULL, timeout=timeout, env=env)
 
 
 def device(choice):
@@ -76,8 +76,11 @@ def launch(target, home, client, settings):
             closed.close()
             require(len(data) < 4096, 'Input exceeds 4095 bytes.')
             writer.write(len(data).to_bytes(4, 'big') + data)
+            # Go takes its environment at process launch, before Swift loads the library.
+            lab_relay = client == 'concord' and settings.get('requireRoute') == lab.CIDR
+            env = dict(os.environ, SIMCTL_CHILD_TS_DEBUG_USE_DERP_HTTP='true' if lab_relay else 'false')
             try:
-                simctl('launch', '--console', target, bundle, timeout=240, check=False)
+                simctl('launch', '--console', target, bundle, timeout=240, check=False, env=env)
             except subprocess.TimeoutExpired:
                 simctl('terminate', target, bundle, check=False)
                 return {'failure': 'timeout.process'}
