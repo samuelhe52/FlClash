@@ -115,7 +115,6 @@ IosProfile _prepare(Uint8List bytes) {
   final managed = {
     if (name != null) ...dailyTailnetRules(name),
     ...dailyTailnetRules(tailscaleOutbound),
-    ...dailyTailnetRules('REJECT'),
   };
   final removedMesh = root.remove('mesh') != null;
   var rewrite = removedMesh || node != null || _secret.hasMatch(text);

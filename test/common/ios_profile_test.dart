@@ -279,7 +279,10 @@ rules:
         ),
       );
       final remaining = loadPlainYaml(utf8.decode(result.bytes)) as Map;
-      expect(remaining['rules'], ['MATCH,DIRECT']);
+      expect(remaining['rules'], [
+        'IP-CIDR,100.64.0.0/10,REJECT,no-resolve',
+        'MATCH,DIRECT',
+      ]);
       expect(remaining['proxies'], isEmpty);
     },
   );
@@ -290,7 +293,12 @@ rules:
       const subscription = '''
 # user comment
 dns: {enable: true, fake-ip-filter-mode: whitelist, fake-ip-filter: ["+.lan"]}
-rules: ["DOMAIN-SUFFIX,auth-key.example.org,DIRECT", "MATCH,REJECT"]
+rules:
+  - DOMAIN-SUFFIX,ts.net,REJECT
+  - IP-CIDR,100.64.0.0/10,REJECT,no-resolve
+  - IP-CIDR6,fd7a:115c:a1e0::/48,REJECT,no-resolve
+  - DOMAIN-SUFFIX,auth-key.example.org,DIRECT
+  - MATCH,REJECT
 ''';
       final parsed = await _parse(subscription);
       expect(utf8.decode(parsed.bytes), subscription);
