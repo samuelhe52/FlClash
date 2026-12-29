@@ -29,7 +29,7 @@ Two iOS forks already existed. Neither was a suitable base:
 | Choice | Decided by | Reason |
 | --- | --- | --- |
 | Build on upstream `main`, not on a fork. | Maintainer | The forks follow their authors' preferences and lag behind upstream. |
-| Use upstream's pinned Concord revision with no source changes. | Implementation | A core fork has to be maintained at every upstream merge. Change this only when stock Concord demonstrably can't meet a requirement. |
+| Use upstream's pinned Concord revision with no source changes. Superseded by [002](002-concord-fork.md). | Implementation | A core fork has to be maintained at every upstream merge. Change this only when stock Concord demonstrably can't meet a requirement. |
 | Leave out JavaScript and MITM, and hide their settings on iOS. | Maintainer, who uses neither | Concord's iOS build disables both. The reference fork's work to restore them accounts for much of its complexity and memory use. A profile bound to a script loads without it on iOS. |
 | Leave out the reference fork's custom allocator, Go memory overrides and raised memory budget. | Maintainer: measure first | See [005](../005-memory-and-performance/000-plan.md). |
 | Find the `utun` descriptor by scanning the extension's open descriptors (`flc_utun_fd`). | Maintainer accepted undocumented system behavior | Concord reads packets directly, with no Swift copy per packet. All three reference apps bypass the documented packet API too. An iOS update could break this; it is isolated in `ios/Shared/System.c`. |
@@ -48,3 +48,7 @@ Merging upstream can break these without a conflict. Recheck them after each mer
 | `ios/Shared/Concord.h` | A hand-written copy of Concord's C ABI. |
 | `ios/PacketTunnel/IPCProtocol.swift`, `lib/core/desktop/ipc_auth.dart` | Concord's IPC handshake. |
 | `tool/build_ios_core.sh` | The exact Go toolchain in Concord's `go.mod`, and the CA bundle checksum in the release workflow. |
+
+## Amendments
+
+- 2026-12-29 · [Maintaining a compatible Concord fork](002-concord-fork.md)

@@ -23,13 +23,19 @@ Concord `75f4014f` on iOS, stock settings:
 | Choice | Decided by | Reason |
 | --- | --- | --- |
 | Keep Concord's stock memory budget. | Maintainer | The heaviest measured workload peaked at 21.8 MiB. If a device needs more, `ConcordIosOptions` takes a budget and margin at start, so no Concord fork is required. |
-| Keep Tailscale running whenever it is enabled and the VPN is on. | Maintainer | Starting it on first use, as Mihomo does, would need Concord changes to routing and MagicDNS. It would save about 11 MiB and very little idle CPU. |
+| Keep Tailscale running whenever it is enabled and the VPN is on. Superseded by [004](004-on-demand.md). | Maintainer | Starting it on first use, as Mihomo does, would need Concord changes to routing and MagicDNS. It would save about 11 MiB and very little idle CPU. |
 | Keep two Rust workers, Concord's iOS default. | Implementation | Four used 36% more CPU per reply than two in bursts, with lower throughput. One was slower in bursts. |
 | Accept a core start about 22 ms slower than Mihomo's. | Maintainer | It happens once per start. The benchmark also includes durable profile writes that the extension's replay skips. |
-| Don't ship the experimental Rust-to-Go packet handoff. | Implementation | It cut wakeups by 67% for paced tailnet traffic but used 16% more CPU in continuous bursts. |
+| Don't ship the experimental Rust-to-Go packet handoff. See the later [shared queue](003-shared-tx.md). | Implementation | It cut wakeups by 67% for paced tailnet traffic but used 16% more CPU in continuous bursts. |
 
 ## How to measure
 
 - **Don't call Mihomo Clash Mi.** Clash Mi's core isn't published for Simulator, so the Simulator comparison is Concord against Mihomo. Comparing the apps needs both on one iPhone, with the same profile and server.
 - **Keep UI out of the process.** The watchdog counts the whole process. An early test host included SwiftUI and read 37–41 MiB with Tailscale on; the same Core without UI settled near 17 MiB.
 - **Pass Go environment settings at launch.** Go copies the environment when its runtime starts. A relay setting made later was ignored, which looked like a 5–10 second Tailscale delay.
+
+## Amendments
+
+- 2026-12-29 · [Measure cold demand and sustained traffic](002-tailnet-lab.md)
+- 2026-12-29 · [Shared outbound batches and selective wakes](003-shared-tx.md)
+- 2026-12-29 · [Start eligible iOS nodes on demand](004-on-demand.md)

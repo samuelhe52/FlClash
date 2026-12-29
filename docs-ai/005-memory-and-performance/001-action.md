@@ -45,5 +45,5 @@ Without encryption, throughput was close.
 ## Open issues
 
 - **The app's own Core gets the extension's budget.** `CorePlugin` calls `concord_start(nil)`, so the 38 MiB threshold applies to the whole app process, which also holds Flutter. The reference fork gives its app Core a larger budget. From the code, the watchdog could keep closing connections while the VPN is off, for example during proxy tests. Not observed or tested.
-- Measure the signed extension's footprint on a phone. Reconsider the budget, or starting Tailscale on demand, if it regularly passes 32 MiB.
-- Reducing tailnet wakeups needs a Concord change that doesn't slow bursts. A shared-memory outbound ring, like Concord's inbound one, is the candidate, and it belongs upstream.
+- Measure the signed extension's footprint on a phone. Reconsider the budget if it regularly passes 32 MiB. The startup decision changed separately in [004](004-on-demand.md).
+- [003](003-shared-tx.md) records the outbound queue selected for the fork. Recheck burst CPU and latency when updating Go.
