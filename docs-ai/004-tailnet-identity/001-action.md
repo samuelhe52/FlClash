@@ -14,7 +14,7 @@ Import and key handling are in `lib/common/ios_profile.dart` and `lib/providers/
 
 ## Deviations from plan
 
-Import first removed every tailnet rule it recognized, including rules the user had written to block tailnet traffic. It now removes only rules that point at the imported node or the built-in Tailscale target.
+Import first removed every tailnet rule it recognized, including rules the user had written to block tailnet traffic. It now removes only rules that point at the imported node or the built-in Tailscale target. This preserves explicit blocks for export. In Rule mode with Tailscale enabled, the iOS recipe prepends its own `TAILSCALE` rules. Those match the same suffix and address ranges before the saved `REJECT` rules can take effect.
 
 ## Evidence
 

@@ -26,7 +26,7 @@ All are implementation choices unless marked.
 | Keep this device's Tailscale settings when restoring a backup. | They identify a node, and the backup may come from another device. |
 | Reject a profile that uses the Tailscale proxy outside the three known rules, or that still holds a key after import. | Dropping an unknown reference would silently change its routing. YAML parser messages are suppressed because they can quote the line with the key. |
 | Put the three tailnet rules before all others, and send them to `REJECT` while Tailscale is off. | Tailnet traffic must not leave through an ordinary proxy. Only Rule mode applies rules, so the app warns in Direct and Global modes. |
-| Resolve `tailscale.com` and `tailscale.io` to real addresses, not fake IPs. | Reason not recorded. The plan required the node to see the control server's real address. |
+| Add real-address exemptions for `tailscale.com` and `tailscale.io` in `blacklist` and `rule` filter modes. In `whitelist` mode the profile can still assign fake IPs. | Reason not recorded. The plan required the node to see the control server's real address. |
 | Accept subnet routes by default on iOS. | Matches the maintainer's daily configuration. |
 | Warn about process rules with a count, and leave them in the profile. | iOS can't tell Concord which app opened a connection. The next matching rule decides, and the user should know. |
 

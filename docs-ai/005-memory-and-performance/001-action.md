@@ -44,6 +44,6 @@ Without encryption, throughput was close.
 
 ## Open issues
 
-- **The app's own Core gets the extension's budget.** `CorePlugin` calls `concord_start(nil)`, so the 38 MiB threshold applies to the whole app process, which also holds Flutter. The reference fork gives its app Core a larger budget. From the code, the watchdog could keep closing connections while the VPN is off, for example during proxy tests. Not observed or tested.
+- **The app's own Core gets the extension's budget.** `CorePlugin` calls `concord_start(nil)`, which selects the stock 38 MiB threshold. At Concord `75f4014f`, `sync_watchdog` requires a running engine. The ordinary VPN-off path opens and configures the app Core without starting the engine, so the watchdog stays inactive during those proxy tests.
 - Measure the signed extension's footprint on a phone. Reconsider the budget if it regularly passes 32 MiB. The startup decision changed separately in [004](004-on-demand.md).
 - [003](003-shared-tx.md) records the outbound queue selected for the fork. Recheck burst CPU and latency when updating Go.
