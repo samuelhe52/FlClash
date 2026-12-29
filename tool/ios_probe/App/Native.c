@@ -25,12 +25,14 @@ Resources resources(void) {
     if (!task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&vm, &n)) r.footprint = vm.phys_footprint;
     task_power_info_data_t energy;
     n = TASK_POWER_INFO_COUNT;
-    if (!task_info(mach_task_self(), TASK_POWER_INFO, (task_info_t)&energy, &n))
-        r.wakeups = energy.task_interrupt_wakeups;
+    bool power = !task_info(mach_task_self(), TASK_POWER_INFO, (task_info_t)&energy, &n);
+    if (power) r.wakeups = energy.task_interrupt_wakeups;
     struct rusage u;
-    if (!getrusage(RUSAGE_SELF, &u))
+    if (!getrusage(RUSAGE_SELF, &u)) {
         r.cpu = (u.ru_utime.tv_sec + u.ru_stime.tv_sec) * 1000.0 +
                 (u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1000.0;
+        r.valid = power && r.footprint > 0;
+    }
     return r;
 }
 
@@ -123,6 +125,18 @@ static int open_path(const char *host, int port, int socks, int *relay, double *
     }
     close(fd);
     return -1;
+}
+
+int echo_connect(const char *host, int port, int socks) {
+    return open_path(host, port, socks, NULL, NULL);
+}
+
+bool echo_block(int fd, uint64_t token, uint64_t sequence) {
+    uint64_t frame[ECHO_BYTES / sizeof(uint64_t)] = {token, sequence};
+    uint8_t reply[ECHO_BYTES];
+    return send_all(fd, frame, sizeof frame)
+        && recv(fd, reply, sizeof reply, MSG_WAITALL) == sizeof reply
+        && !memcmp(frame, reply, sizeof frame);
 }
 
 int tcp_check(const char *host, int port, int socks, bool banner) {

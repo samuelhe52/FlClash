@@ -18,6 +18,7 @@ typedef struct {
 typedef struct {
     uint64_t footprint, wakeups;
     double cpu;
+    bool valid;
 } Resources;
 
 Resources resources(void);
@@ -25,6 +26,9 @@ void *channel(void);
 void dispose(void *);
 Timing request(void *, const char *host, int port, int socks, const char *pin,
                const char *expected, const char *token, int download, int upload);
+enum { ECHO_BYTES = 4096 };
+int echo_connect(const char *host, int port, int socks);
+bool echo_block(int fd, uint64_t token, uint64_t sequence);
 int tcp_check(const char *host, int port, int socks, bool banner);
 int datagrams(const char *host, int port, int socks, const char *expected,
               int count, double *milliseconds, double *first);

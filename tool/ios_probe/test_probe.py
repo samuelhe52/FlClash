@@ -130,6 +130,24 @@ class TransportTests(unittest.TestCase):
                                        c.c_char_p, c.c_int, c.c_int]
         cls.client.request.restype = Timing
 
+    def test_echo_rejects_stale_reply_on_reused_stream(self):
+        self.client.echo_block.argtypes = [c.c_int, c.c_uint64, c.c_uint64]
+        self.client.echo_block.restype = c.c_bool
+        client, peer = socket.socketpair()
+        with client:
+            def respond():
+                with peer:
+                    first = peer.recv(4096, socket.MSG_WAITALL)
+                    peer.sendall(first)
+                    peer.recv(4096, socket.MSG_WAITALL)
+                    peer.sendall(first)
+
+            worker = threading.Thread(target=respond)
+            worker.start()
+            self.assertTrue(self.client.echo_block(client.fileno(), 42, 1))
+            self.assertFalse(self.client.echo_block(client.fileno(), 42, 2))
+            worker.join()
+
     def test_route_outages_retain_independent_proofs(self):
         class IPv6(socketserver.TCPServer):
             address_family = socket.AF_INET6
