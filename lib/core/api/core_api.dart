@@ -235,6 +235,8 @@ abstract interface class CoreApi {
 
   Stream<MeshStatus> watchTailnet();
 
+  Future<void> wakeTailnet();
+
   Future<void> logoutTailnet();
 
   /// Asks for a new login link, which arrives through [watchTailnet].

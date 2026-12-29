@@ -1,6 +1,7 @@
 part of 'dto.dart';
 
 enum MeshState {
+  onDemand,
   starting,
   needsLogin,
   needsApproval,

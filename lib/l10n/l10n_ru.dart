@@ -5389,6 +5389,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get tailnetConnectingTitle => 'Подключение к Tailscale';
 
   @override
+  String get tailnetOnDemandDesc =>
+      'Tailscale подключается при обращении к сети tailnet. Запустите его сейчас, чтобы увидеть свои устройства.';
+
+  @override
   String get tailnetConnectingDesc =>
       'Получение сведений о сети от сервера управления.';
 

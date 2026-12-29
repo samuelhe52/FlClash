@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:prism_ui/prism_ui.dart';
 
 import '../helpers/applied.dart';
@@ -37,6 +38,7 @@ void main() {
   late StreamController<MeshStatus> stream;
   late List<MethodCall> calls;
   late ImportedTailnet node;
+  late CoreMocks core;
 
   Future<void> pump(WidgetTester tester, {bool fail = false}) async {
     tester.view.physicalSize = const Size(800, 1600);
@@ -61,6 +63,7 @@ void main() {
       return true;
     });
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    core = coreMocks();
     container = ProviderContainer(
       overrides: [
         profilesProvider.overrideWith(() => TestProfiles([first, daily])),
@@ -70,7 +73,7 @@ void main() {
         ),
         tailscaleSettingProvider.overrideWithBuild((_, _) => _prior),
         tailnetStatusProvider.overrideWith((_) => stream.stream),
-        coreHandlerProvider.overrideWithValue(coreMocks().controller),
+        coreHandlerProvider.overrideWithValue(core.controller),
         initProvider.overrideWithBuild((_, _) => true),
       ],
     );
@@ -180,7 +183,9 @@ void main() {
       );
       expect(jsonEncode(settings.toJson()), isNot(contains(_testKey)));
       expect(container.read(currentProfileIdProvider), daily.id);
+      when(() => core.api.wakeTailnet()).thenAnswer((_) async {});
       applied(first);
+      stream.add(const MeshStatus(state: MeshState.onDemand));
       stream.add(_ready);
       await tester.pump();
       applied(
@@ -189,7 +194,12 @@ void main() {
       stream.add(_ready);
       await tester.pump();
       expect(calls, isEmpty);
+      verifyNever(() => core.api.wakeTailnet());
       applied(daily);
+      stream.add(const MeshStatus(state: MeshState.onDemand));
+      await tester.pump();
+      verify(() => core.api.wakeTailnet()).called(1);
+      expect(calls, isEmpty);
       stream.add(
         const MeshStatus(
           state: MeshState.needsLogin,

@@ -204,6 +204,7 @@ TailnetPhase tailnetPhase(Ref ref) {
       ref.watch(servicePausedProvider)
           ? TailnetPhase.suspended
           : TailnetPhase.connecting,
+    MeshState.onDemand => TailnetPhase.onDemand,
     MeshState.needsLogin => TailnetPhase.needsLogin,
     MeshState.needsApproval => TailnetPhase.needsApproval,
     MeshState.running => TailnetPhase.connected,

@@ -1556,6 +1556,7 @@
   "pingViaPeer": "经节点 {via} 中继",
   "tailnetConnectedTitle": "Tailscale 已连接",
   "tailnetConnectingTitle": "正在连接 Tailscale",
+  "tailnetOnDemandDesc": "访问尾网时，Tailscale 会自动连接。现在启动即可查看设备。",
   "tailnetConnectingDesc": "正在向控制服务器获取网络信息。",
   "tailnetSignInTitle": "需要登录 Tailscale",
   "tailnetSignInDesc": "在浏览器中完成登录后自动连接。",

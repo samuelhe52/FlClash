@@ -27,6 +27,7 @@ final class TailnetLiveStatus extends LiveStatus {
   String? pillNumber(int count) => null;
 
   String _title(AppLocalizations appLocalizations) => switch (phase) {
+    TailnetPhase.onDemand => appLocalizations.tailscale,
     TailnetPhase.needsLogin => appLocalizations.tailnetSignInTitle,
     TailnetPhase.needsApproval => appLocalizations.tailnetApprovalTitle,
     TailnetPhase.connected => appLocalizations.tailnetConnectedTitle,
@@ -57,6 +58,7 @@ final class TailnetLiveStatus extends LiveStatus {
   String _body(AppLocalizations appLocalizations) {
     final status = this.status;
     return switch (phase) {
+      TailnetPhase.onDemand => appLocalizations.tailnetOnDemandDesc,
       TailnetPhase.needsLogin => switch (status?.loginError) {
         final error? when error.isNotEmpty => error,
         _ => appLocalizations.tailnetSignInDesc,
@@ -98,6 +100,7 @@ final class TailnetLiveStatus extends LiveStatus {
         background: colorScheme.warningFill,
         foreground: colorScheme.onWarningFill,
       ),
+      TailnetPhase.onDemand ||
       TailnetPhase.connecting ||
       TailnetPhase.needsApproval ||
       TailnetPhase.connected => (

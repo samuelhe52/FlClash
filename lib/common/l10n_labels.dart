@@ -217,6 +217,7 @@ extension TailnetPhaseL10n on TailnetPhase {
     return switch (this) {
       TailnetPhase.off => appLocalizations.tailnetOff,
       TailnetPhase.idle => appLocalizations.tailnetIdle,
+      TailnetPhase.onDemand => appLocalizations.onDemand,
       TailnetPhase.connecting => appLocalizations.connecting,
       TailnetPhase.suspended => appLocalizations.suspended,
       TailnetPhase.needsLogin => appLocalizations.needsSignIn,

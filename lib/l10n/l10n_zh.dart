@@ -5096,6 +5096,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tailnetConnectingTitle => '正在连接 Tailscale';
 
   @override
+  String get tailnetOnDemandDesc => '访问尾网时，Tailscale 会自动连接。现在启动即可查看设备。';
+
+  @override
   String get tailnetConnectingDesc => '正在向控制服务器获取网络信息。';
 
   @override

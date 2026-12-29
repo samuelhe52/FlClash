@@ -126,6 +126,9 @@ final class RpcCoreApi implements CoreApi {
   }
 
   @override
+  Future<void> wakeTailnet() => _command('mesh.wake', params: _tailnet);
+
+  @override
   Future<void> logoutTailnet() => _command('mesh.logout', params: _tailnet);
 
   @override

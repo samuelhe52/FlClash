@@ -9447,6 +9447,12 @@ abstract class AppLocalizations {
   /// **'Connecting to Tailscale'**
   String get tailnetConnectingTitle;
 
+  /// No description provided for @tailnetOnDemandDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Tailscale connects when you access your tailnet. Start it now to see your devices.'**
+  String get tailnetOnDemandDesc;
+
   /// No description provided for @tailnetConnectingDesc.
   ///
   /// In en, this message translates to:

@@ -5233,6 +5233,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tailnetConnectingTitle => 'Tailscale 연결 중';
 
   @override
+  String get tailnetOnDemandDesc =>
+      'Tailnet에 접근하면 Tailscale이 자동으로 연결됩니다. 기기를 보려면 지금 시작하세요.';
+
+  @override
   String get tailnetConnectingDesc => '제어 서버에서 네트워크 정보를 가져오는 중입니다.';
 
   @override

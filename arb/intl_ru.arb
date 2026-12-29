@@ -1556,6 +1556,7 @@
   "pingViaPeer": "Через узел {via}",
   "tailnetConnectedTitle": "Tailscale подключён",
   "tailnetConnectingTitle": "Подключение к Tailscale",
+  "tailnetOnDemandDesc": "Tailscale подключается при обращении к сети tailnet. Запустите его сейчас, чтобы увидеть свои устройства.",
   "tailnetConnectingDesc": "Получение сведений о сети от сервера управления.",
   "tailnetSignInTitle": "Нужен вход в Tailscale",
   "tailnetSignInDesc": "Подключение начнётся после входа в браузере.",

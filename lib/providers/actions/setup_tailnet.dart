@@ -118,6 +118,19 @@ mixin _SetupTailnet on _$SetupAction {
       _finishCustomEdit = null;
     }
 
+    Future<void> wake() async {
+      try {
+        await _core.api.wakeTailnet();
+      } catch (_) {
+        if (!ref.mounted || !node.hasKey) return;
+        discard();
+        dialogs.showBanner(
+          currentAppLocalizations.tailnetLoginFailed,
+          level: BannerLevel.error,
+        );
+      }
+    }
+
     void changed(MeshStatus? current) {
       if (current == null || !node.hasKey) return;
       final applied = globalState.appliedConfig;
@@ -130,7 +143,9 @@ mixin _SetupTailnet on _$SetupAction {
           applied.built.inputs.$2.tailscale != settings) {
         return;
       }
-      if (current.state == MeshState.running ||
+      if (current.state == MeshState.onDemand) {
+        unawaited(wake());
+      } else if (current.state == MeshState.running ||
           current.state == MeshState.needsApproval) {
         discard();
       } else if (current.state == MeshState.needsLogin &&

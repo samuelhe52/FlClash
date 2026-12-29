@@ -5445,6 +5445,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get tailnetConnectingTitle => 'Connexion à Tailscale';
 
   @override
+  String get tailnetOnDemandDesc =>
+      'Tailscale se connecte lorsque vous accédez à votre tailnet. Démarrez-le maintenant pour voir vos appareils.';
+
+  @override
   String get tailnetConnectingDesc =>
       'Récupération des informations auprès du serveur de contrôle.';
 

@@ -65,6 +65,7 @@ final Map<String, _Call> _calls = {
   'engine.start': (api) => api.startEngine(),
   'mesh.status': (api) => api.tailnetStatus(),
   'mesh.watch': (api) => _first(api.watchTailnet()),
+  'mesh.wake': (api) => api.wakeTailnet(),
   'mesh.logout': (api) => api.logoutTailnet(),
   'mesh.login': (api) => api.loginTailnet(),
   'mesh.ping': (api) =>

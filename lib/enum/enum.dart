@@ -1070,6 +1070,7 @@ enum TailnetPhase {
 
   /// The network only runs while FlClash does.
   idle,
+  onDemand,
   connecting,
   suspended,
   needsLogin,

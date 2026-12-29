@@ -1556,6 +1556,7 @@
   "pingViaPeer": "ピア {via} 経由で中継",
   "tailnetConnectedTitle": "Tailscale に接続しました",
   "tailnetConnectingTitle": "Tailscale に接続中",
+  "tailnetOnDemandDesc": "Tailnet にアクセスすると Tailscale が自動的に接続します。今すぐ起動するとデバイスを確認できます。",
   "tailnetConnectingDesc": "コントロールサーバーからネットワーク情報を取得しています。",
   "tailnetSignInTitle": "Tailscale へのログインが必要です",
   "tailnetSignInDesc": "ブラウザでログインすると自動的に接続します。",

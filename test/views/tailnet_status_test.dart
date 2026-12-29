@@ -131,6 +131,29 @@ void main() {
     );
   }
 
+  testWidgets(
+    'on demand waits for Start and lets the user retry a failed wake',
+    (tester) async {
+      await pump(
+        tester,
+        const Size(390, 844),
+        const MeshStatus(state: MeshState.onDemand),
+      );
+      expect(find.text('On demand'), findsOneWidget);
+      verifyNever(() => core.api.wakeTailnet());
+      when(() => core.api.wakeTailnet()).thenThrow(Exception('offline'));
+      await tester.tap(find.text('Start'));
+      await tester.pump();
+      verify(() => core.api.wakeTailnet()).called(1);
+      when(() => core.api.wakeTailnet()).thenAnswer((_) async {
+        snapshots.add(_connected);
+      });
+      await tester.tap(find.text('Start'));
+      await tester.pumpAndSettle();
+      expect(find.text('Connected'), findsOneWidget);
+    },
+  );
+
   for (final state in [MeshState.starting, MeshState.stopped]) {
     testWidgets('a suspended service is not shown as ${state.name}', (
       tester,

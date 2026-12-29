@@ -57,6 +57,10 @@ class TailnetBadge extends StatelessWidget {
               );
               return switch (phase) {
                 TailnetPhase.connected => disc(colorScheme.successFill),
+                TailnetPhase.onDemand => mark(
+                  AppGlyphs.clock,
+                  colorScheme.onSurfaceVariant,
+                ),
                 TailnetPhase.needsLogin => mark(
                   AppGlyphs.account,
                   colorScheme.warningFill,
@@ -131,7 +135,9 @@ class TailnetScene extends StatelessWidget {
     final off = colorScheme.outlineVariant;
     final colors = switch (phase) {
       TailnetPhase.idle when stopped => [off, off, null, off, off],
-      TailnetPhase.off || TailnetPhase.idle => [off, off, off, off, off],
+      TailnetPhase.off ||
+      TailnetPhase.idle ||
+      TailnetPhase.onDemand => [off, off, off, off, off],
       TailnetPhase.needsLogin => [on, on, on, off, off],
       TailnetPhase.needsApproval => [on, on, on, on, off],
       TailnetPhase.failed => [on, on, null, off, off],
@@ -313,6 +319,7 @@ class _TailnetHeroState extends ConsumerState<TailnetHero>
       TailnetPhase.failed => [
         if (status != null && status.error.isNotEmpty) chip(status.error),
       ],
+      TailnetPhase.onDemand => [chip(appLocalizations.onDemand)],
       TailnetPhase.off ||
       TailnetPhase.idle ||
       TailnetPhase.suspended ||

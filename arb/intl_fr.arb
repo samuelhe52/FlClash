@@ -1556,6 +1556,7 @@
   "pingViaPeer": "Relayé par le pair {via}",
   "tailnetConnectedTitle": "Tailscale connecté",
   "tailnetConnectingTitle": "Connexion à Tailscale",
+  "tailnetOnDemandDesc": "Tailscale se connecte lorsque vous accédez à votre tailnet. Démarrez-le maintenant pour voir vos appareils.",
   "tailnetConnectingDesc": "Récupération des informations auprès du serveur de contrôle.",
   "tailnetSignInTitle": "Connectez-vous à Tailscale",
   "tailnetSignInDesc": "La connexion se fait après l’identification dans le navigateur.",

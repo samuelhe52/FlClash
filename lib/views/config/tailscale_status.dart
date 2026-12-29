@@ -145,18 +145,37 @@ class _ConnectionPrompt extends ConsumerWidget {
     ),
   );
 
+  TonalButton _button(String label, VoidCallback onPressed) => TonalButton(
+    size: TonalButtonSize.bar,
+    label: label,
+    onPressed: onPressed,
+  );
+
+  Widget _onDemand(BuildContext context, WidgetRef ref) {
+    final l = context.appLocalizations;
+    return _prompt(
+      context,
+      scene: phase,
+      label: l.onDemand,
+      description: l.tailnetOnDemandDesc,
+      action: _button(l.start, () async {
+        try {
+          await ref.read(coreHandlerProvider).api.wakeTailnet();
+        } catch (error) {
+          if (context.mounted) {
+            dialogs.showBanner(compactError(error), level: BannerLevel.error);
+          }
+        }
+      }),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.appLocalizations;
     final snapshot = ref.watch(tailnetStatusProvider);
     final status = snapshot.current;
     final stopped = status?.state == MeshState.stopped;
-    TonalButton button(String label, VoidCallback onPressed) => TonalButton(
-      size: TonalButtonSize.bar,
-      label: label,
-      onPressed: onPressed,
-    );
-
     if (phase == TailnetPhase.needsLogin) {
       final pending = ref.watch(tailnetSignInProvider);
       final link = status?.loginUrl ?? '';
@@ -176,7 +195,7 @@ class _ConnectionPrompt extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 spacing: infoSectionContentGap,
                 children: [
-                  button(
+                  _button(
                     link.isEmpty ? l.signIn : l.tailnetNewLink,
                     () => unawaited(
                       ref.read(tailnetSignInProvider.notifier).signIn(),
@@ -204,7 +223,7 @@ class _ConnectionPrompt extends ConsumerWidget {
         scene: phase,
         label: l.tailnetOff,
         description: l.tailnetEnableHint,
-        action: button(
+        action: _button(
           l.enableTailscale,
           () => _updateTailscale(
             ref,
@@ -213,6 +232,7 @@ class _ConnectionPrompt extends ConsumerWidget {
           ),
         ),
       ),
+      TailnetPhase.onDemand => _onDemand(context, ref),
       TailnetPhase.idle => _prompt(
         context,
         scene: phase,
@@ -240,7 +260,7 @@ class _ConnectionPrompt extends ConsumerWidget {
         stopped: stopped,
         label: stopped ? l.disconnected : l.tailnetWatchFailed,
         description: l.tailnetRetryHint,
-        action: button(l.retry, () => ref.invalidate(tailnetStatusProvider)),
+        action: _button(l.retry, () => ref.invalidate(tailnetStatusProvider)),
       ),
       TailnetPhase.failed => _prompt(
         context,
@@ -249,7 +269,7 @@ class _ConnectionPrompt extends ConsumerWidget {
         description: status != null && status.error.isNotEmpty
             ? status.error
             : l.tailnetFailureHint,
-        action: button(l.openSettings, () => _openSettings(context)),
+        action: _button(l.openSettings, () => _openSettings(context)),
       ),
       _ when ref.watch(coreStatusProvider) != CoreStatus.connected => _prompt(
         context,

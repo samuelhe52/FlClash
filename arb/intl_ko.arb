@@ -1556,6 +1556,7 @@
   "pingViaPeer": "피어 {via} 경유",
   "tailnetConnectedTitle": "Tailscale 연결됨",
   "tailnetConnectingTitle": "Tailscale 연결 중",
+  "tailnetOnDemandDesc": "Tailnet에 접근하면 Tailscale이 자동으로 연결됩니다. 기기를 보려면 지금 시작하세요.",
   "tailnetConnectingDesc": "제어 서버에서 네트워크 정보를 가져오는 중입니다.",
   "tailnetSignInTitle": "Tailscale 로그인이 필요합니다",
   "tailnetSignInDesc": "브라우저에서 로그인을 마치면 자동으로 연결됩니다.",
