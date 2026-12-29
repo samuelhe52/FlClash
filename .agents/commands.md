@@ -9,14 +9,12 @@ mode build, the only kind a shared host may run.
 
 ## Building
 
-Register Concord first so the URL sync also covers a submodule cloned separately in a worktree. Existing checkouts
-can still point to upstream, which lacks fork-only commits. The Core requires `cargo` and the toolchain pinned in
-`concord/rust-toolchain.toml`.
+Use the setup target to register Concord and sync the fork URL. Git skips a deinitialized submodule during
+`submodule sync`, so the target also updates its cached origin before fetching. The upstream remote lacks fork-only
+commits. The Core requires `cargo` and the toolchain pinned in `concord/rust-toolchain.toml`.
 
 ```bash
-git submodule init -- concord
-git submodule sync -- concord
-git submodule update --init --recursive
+make submodules
 ```
 
 Full package build, including the Concord core, Flutter, and packaging, runs through `tool/package.dart` (`make package`,
