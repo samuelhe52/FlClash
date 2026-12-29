@@ -28,7 +28,7 @@ All are implementation choices unless marked.
 | Put the three tailnet rules before all others, and send them to `REJECT` while Tailscale is off. | Tailnet traffic must not leave through an ordinary proxy. Only Rule mode applies rules, so the app warns in Direct and Global modes. |
 | Add real-address exemptions for `tailscale.com` and `tailscale.io` in `blacklist` and `rule` filter modes. In `whitelist` mode the profile can still assign fake IPs. | Reason not recorded. The plan required the node to see the control server's real address. |
 | Accept subnet routes by default on iOS. | Matches the maintainer's daily configuration. |
-| Warn about process rules with a count, and leave them in the profile. | iOS can't tell Concord which app opened a connection. The next matching rule decides, and the user should know. |
+| Warn about process rules with a count, and leave them in the profile. Keeping standalone rules active is superseded by [002](002-process-rules.md). | iOS can't tell Concord which app opened a connection. The next matching rule decides, and the user should know. |
 
 ## Changes to Tailscale
 
@@ -38,3 +38,7 @@ All are implementation choices unless marked.
 - **Login.** It adds the exported `flc_login_tailnet`.
 
 `CONCORD_TSNET_LIB` must be set before Concord first loads the library, because Concord caches a failed load.
+
+## Amendments
+
+- 2026-12-29 · [Exclude standalone process rules from the iOS runtime configuration](002-process-rules.md)

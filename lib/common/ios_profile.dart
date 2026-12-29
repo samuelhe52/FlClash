@@ -47,14 +47,20 @@ typedef IosProfile = ({
 
 enum _Issue implements Exception { profile, node, reference }
 
-/// Resolves proxies through the profile's ordinary DNS group when their only
-/// resolver is the listener the iOS recipe removes (docs-ai 003.002).
-Future<List<PatchEntry>> iosProxyDnsPatch(
+Future<List<PatchEntry>> iosSourcePatch(
   String source,
   ProfileOverrides overrides,
 ) async {
-  final dns = await compute(_selfResolvingDns, source);
-  if (dns == null) return const [];
+  final (rules, dns) = await compute(_inspectSource, source);
+  if (dns == null) return rules;
+  return [...rules, ..._proxyDnsPatch(dns, overrides)];
+}
+
+/// The iOS recipe removes the listener this resolver points at (docs-ai 003.002).
+List<PatchEntry> _proxyDnsPatch(
+  Map<String, Object?> dns,
+  ProfileOverrides overrides,
+) {
   final keys = overrides.dnsOverrideKeys;
   final respectRules = keys.contains(DnsOverrideKey.respectRules)
       ? overrides.dns.respectRules
@@ -74,22 +80,36 @@ Future<List<PatchEntry>> iosProxyDnsPatch(
   ];
 }
 
-Map<String, Object?>? _selfResolvingDns(String path) {
+(List<PatchEntry>, Map<String, Object?>?) _inspectSource(String path) {
   final Object? root;
+  final bool checkRules;
+  final bool checkDns;
   try {
     final text = File(path).readAsStringSync();
-    if (!text.contains('proxy-server-nameserver') ||
-        !text.contains('127.0.0.1:')) {
-      return null;
-    }
+    checkRules = _processType.hasMatch(text) || text.contains(r'\');
+    checkDns =
+        text.contains('proxy-server-nameserver') && text.contains('127.0.0.1:');
+    if (!checkRules && !checkDns) return (const [], null);
     yamlWarningCallback = (_, [_]) {};
     root = loadPlainYaml(text);
   } on FileSystemException {
-    return null;
+    return (const [], null);
   } on FormatException {
-    return null;
+    return (const [], null);
   }
-  if (root case {'dns': final Map<String, Object?> dns}) {
+  final edits = <PatchEntry>[];
+  if (root case {'rules': final List rules} when checkRules) {
+    // A refresh can replace a rule between inspection and apply (docs-ai 004.002).
+    for (var i = rules.length - 1; i >= 0; i--) {
+      final rule = rules[i];
+      if (rule is! String || !isIosProcessRule(rule)) continue;
+      final path = ['rules', '$i'];
+      edits.add(
+        PatchEntry.delete(path, condition: PatchCondition.equals(path, rule)),
+      );
+    }
+  }
+  if (root case {'dns': final Map<String, Object?> dns} when checkDns) {
     final server = switch (dns['proxy-server-nameserver']) {
       [final String only] || final String only => only,
       _ => null,
@@ -99,10 +119,10 @@ Map<String, Object?>? _selfResolvingDns(String path) {
     ).firstMatch('${dns['listen']}')?[1];
     if (port != null &&
         (server == '127.0.0.1:$port' || server == 'udp://127.0.0.1:$port')) {
-      return dns;
+      return (edits, dns);
     }
   }
-  return null;
+  return (edits, null);
 }
 
 Future<IosProfile> prepareIosProfile(Uint8List bytes) async {
@@ -118,10 +138,19 @@ Future<IosProfile> prepareIosProfile(Uint8List bytes) async {
   }
 }
 
+const _processAction = r'(?:PROCESS-(?:NAME|PATH)(?:-REGEX|-WILDCARD)?|UID)';
 final _processRule = RegExp(
-  r'(?:^|\()\s*(?:PROCESS-(?:NAME|PATH)(?:-REGEX|-WILDCARD)?|UID)\s*,',
+  '(?:^|\\()\\s*$_processAction\\s*,',
   caseSensitive: false,
 );
+final _processType = RegExp(
+  '\\b$_processAction\\s*(?:,|\$)',
+  caseSensitive: false,
+);
+
+bool isIosProcessRule(String actionOrRule) =>
+    _processType.matchAsPrefix(actionOrRule.trimLeft()) != null;
+
 final _keyPrefix = RegExp(r'tskey-', caseSensitive: false);
 final _secret = RegExp(r'tskey-|\bauth[-_]key\s*[:=]', caseSensitive: false);
 final _authField = RegExp(r'^auth[-_]key$', caseSensitive: false);
