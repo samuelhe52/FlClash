@@ -66,7 +66,7 @@ class SetupProfileBuilder {
         : Recipe(source: await _writeSource(setupState));
     return source.withPatch([
       if (system.isIOS)
-        ...await iosProxyDnsPatch(source.source, setupState.overrides),
+        ...await iosSourcePatch(source.source, setupState.overrides),
       ...recipePatchOf(
         PatchInputs(
           patchConfig: inputs.patchConfig,

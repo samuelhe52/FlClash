@@ -6,7 +6,7 @@ This fork removes the [DNS listener](000-plan.md#the-dns-listener) on iOS becaus
 
 ## Decision
 
-`setup_profile.dart` asks `iosProxyDnsPatch` (`lib/common/ios_profile.dart`) whether the profile’s only proxy resolver is its own listener. It recognizes plain UDP to `127.0.0.1`, with or without the `udp://` prefix, on the same port as a listener on `127.0.0.1` or `0.0.0.0`.
+`setup_profile.dart` asks `iosSourcePatch` (`lib/common/ios_profile.dart`) whether the profile’s only proxy resolver is its own listener. It recognizes plain UDP to `127.0.0.1`, with or without the `udp://` prefix, on the same port as a listener on `127.0.0.1` or `0.0.0.0`.
 
 For this case FlClash sends an empty `proxy-server-nameserver` list. Concord `75f4014f` then resolves proxy hostnames through the profile’s ordinary DNS group, including its `nameserver-policy`. The [pass-through rule](../../.agents/rules.md#invalid-configuration) matters here. The endpoint was the profile’s own resolver, and FlClash itself removed its socket. Calling that resolver internally preserves the requested DNS service. The saved subscription stays unchanged.
 

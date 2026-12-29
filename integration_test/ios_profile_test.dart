@@ -43,6 +43,7 @@ hosts:
     );
   }
   source.writeln('rules:');
+  if (generation > 0) source.writeln('  - UID,1000,REJECT');
   for (var i = 0; i < 19; i++) {
     source.writeln('  - PROCESS-NAME,app$i.exe,group${i % 4}');
   }
@@ -60,8 +61,9 @@ Future<Recipe> _recipe(Profile profile, {required bool enabled}) async {
     trustInbounds: false,
     scriptId: null,
   );
-  return source.withPatch(
-    recipePatchOf(
+  return source.withPatch([
+    ...await iosSourcePatch(source.source, const ProfileOverrides()),
+    ...recipePatchOf(
       PatchInputs(
         patchConfig: defaultClashConfig,
         appendSystemDns: false,
@@ -73,8 +75,7 @@ Future<Recipe> _recipe(Profile profile, {required bool enabled}) async {
         ),
       ),
     ),
-    hostEffects: false,
-  );
+  ], hostEffects: false);
 }
 
 void main() {
@@ -137,7 +138,9 @@ rules:
       document: true,
     );
     expect(imported.proxies, hasLength(84));
-    expect(imported.rules, 4113);
+    expect(imported.rules, 4094);
+    expect(sanitized, contains('PROCESS-NAME,app0.exe,group0'));
+    expect(imported.document, isNot(contains('PROCESS-NAME,')));
     expect(imported.document, isNot(contains('tskey-')));
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));
@@ -155,11 +158,15 @@ rules:
               validate: controller.validateProfile,
               accept: () => true,
             ))!;
+      expect(
+        await (await profile.file).readAsString(),
+        contains('UID,1000,REJECT'),
+      );
       final recipe = await _recipe(profile, enabled: true);
       final preview = await api.previewProfile(recipe, document: true);
       expect(preview.proxies, hasLength(84));
       expect(preview.proxyGroups, hasLength(14));
-      expect(preview.rules, 4113);
+      expect(preview.rules, 4094);
       final document = loadYaml(preview.document!) as YamlMap;
       expect(document['dns'], isNot(contains('listen')));
       final rules = (document['rules'] as YamlList).cast<String>();
@@ -168,8 +175,8 @@ rules:
         'IP-CIDR,100.64.0.0/10,TAILSCALE,no-resolve',
         'IP-CIDR6,fd7a:115c:a1e0::/48,TAILSCALE,no-resolve',
       ]);
-      expect(rules.where((r) => r.startsWith('PROCESS-NAME,')), hasLength(19));
-      expect(rules, contains('DOMAIN,revision$round-0.example,group0'));
+      expect(rules[3], 'DOMAIN,revision$round-0.example,group0');
+      expect(rules.last, 'MATCH,DIRECT');
       expect(
         document['dns']['fake-ip-filter'],
         containsAll(['+.local', '+.tailscale.com', '+.tailscale.io']),
@@ -191,6 +198,7 @@ rules:
       );
       expect(apply.digest, isNotNull);
       expect(apply.digest, preview.digest);
+      expect((await api.getRules()).processRules, 0);
       revisions.add(apply.digest);
       if (round == 1) {
         expect((await api.selectProxy('group0', 'node1')).changed, isTrue);
@@ -219,6 +227,7 @@ rules:
     );
     final restored = await api.general();
     expect(restored.fellBack, isFalse);
+    expect((await api.getRules()).processRules, 0);
     expect(restored.selections['group0'], 'node1');
     expect(generation, 3);
     expect(await iosTunnel!.isRunning(), isFalse);

@@ -536,12 +536,17 @@ Iterable<PatchEntry> _iosDnsEntries() {
 }
 
 Iterable<PatchEntry> _ruleEntries(PatchInputs data, String os) {
+  final added = os == 'ios'
+      ? data.addedRules.where(
+          (rule) => !isIosProcessRule(rule.ruleAction.value),
+        )
+      : data.addedRules;
   final rules = [
     if (os == 'ios')
       ...dailyTailnetRules(
         data.tailscale.enable ? tailscaleOutbound : 'REJECT',
       ),
-    for (final rule in data.addedRules)
+    for (final rule in added)
       if (data.tailscale.enable ||
           (rule.customExit
                   ? data.exitTargets[rule.ruleTarget]

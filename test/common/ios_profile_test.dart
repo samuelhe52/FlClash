@@ -69,6 +69,12 @@ List<PatchEntry> _patch(Tailscale settings) => recipePatchOf(
     os: 'ios',
     addedRules: const [
       Rule(content: 'one.invalid', ruleTarget: 'DIRECT'),
+      Rule(ruleAction: RuleAction.UID, content: '1000', ruleTarget: 'DIRECT'),
+      Rule(
+        ruleAction: RuleAction.PROCESS_NAME,
+        content: 'app',
+        ruleTarget: 'TAILSCALE',
+      ),
       Rule(content: 'two.invalid', ruleTarget: 'TAILSCALE'),
     ],
     tailscale: settings,
@@ -436,7 +442,7 @@ rules:
             'dns': {...dns, ...refreshed},
           },
           [
-            ...await iosProxyDnsPatch(file.path, overrides),
+            ...await iosSourcePatch(file.path, overrides),
             ...recipePatchOf(
               PatchInputs(
                 patchConfig: const PatchClashConfig(),
@@ -483,20 +489,72 @@ rules:
   );
 
   composedTest(
+    'iOS removes only standalone process rules and guards against a refresh',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('ios-rules');
+      addTearDown(() => dir.delete(recursive: true));
+      const keep = [
+        'DOMAIN,process-name.example,DIRECT',
+        'OR,((PROCESS-NAME,app),(DOMAIN,example.org)),REJECT',
+        'AND,((PROCESS-NAME,app),(NETWORK,TCP)),DIRECT',
+        'NOT,((PROCESS-PATH,/bin/helper)),REJECT',
+        'MATCH,DIRECT',
+      ];
+      final rules = [
+        'PROCESS-NAME,app,DIRECT',
+        keep.first,
+        'PROCESS-PATH,/bin/app,DIRECT',
+        'PROCESS-NAME-REGEX,^app,REJECT',
+        'PROCESS-PATH-REGEX,.*,DIRECT',
+        'PROCESS-NAME-WILDCARD,app*,REJECT',
+        'PROCESS-PATH-WILDCARD,/bin/*,DIRECT',
+        'UID,1000,REJECT',
+        ...keep.skip(1),
+      ];
+      final file = File('${dir.path}/source.yaml');
+      await file.writeAsString(yaml.encode({'rules': rules}));
+      final patch = await iosSourcePatch(file.path, const ProfileOverrides());
+      final result = await composedByCore({'rules': rules}, patch);
+      expect(result['rules'], keep);
+
+      const replacement = 'DOMAIN,refreshed.example,REJECT';
+      final refreshed = await composedByCore({
+        'rules': [replacement, 'MATCH,DIRECT'],
+      }, patch);
+      expect(refreshed['rules'], [replacement, 'MATCH,DIRECT']);
+
+      const escaped =
+          r'rules: ["PROCESS\u002dNAME-REGEX,.*,DIRECT", "MATCH,REJECT"]';
+      await file.writeAsString(escaped);
+      final decoded = await composedByCore(
+        loadPlainYaml(escaped)! as Map<String, Object?>,
+        await iosSourcePatch(file.path, const ProfileOverrides()),
+      );
+      expect(decoded['rules'], ['MATCH,REJECT']);
+    },
+  );
+
+  composedTest(
     'Concord composes generated YAML with one pair of exclusions and no duplicate rules',
     () async {
       final parsed = await _parse(_daily);
       final source =
           loadPlainYaml(utf8.decode(parsed.bytes))! as Map<String, Object?>;
-      final composed = await composedByCore(
-        source,
-        _patch(parsed.node!.settings),
-      );
+      final dir = await Directory.systemTemp.createTemp('ios-daily');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = await File(
+        '${dir.path}/source.yaml',
+      ).writeAsBytes(parsed.bytes);
+      final composed = await composedByCore(source, [
+        ...await iosSourcePatch(file.path, const ProfileOverrides()),
+        ..._patch(parsed.node!.settings),
+      ]);
       expect(composed['rules'], [
         ...dailyTailnetRules('TAILSCALE'),
         'DOMAIN,one.invalid,DIRECT',
         'DOMAIN,two.invalid,TAILSCALE',
-        ...source['rules']! as List,
+        'DOMAIN-SUFFIX,example.org,Default',
+        'MATCH,DIRECT',
       ]);
       expect(composed['dns']['fake-ip-filter'], [
         '+.lan',
