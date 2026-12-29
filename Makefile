@@ -52,7 +52,8 @@ submodules: ## Update git submodules (Concord core, prism_ui)
 		pin=$$(git rev-parse :concord) && \
 		git config --file "$$cache/config" remote.origin.url "$$url" && \
 		{ git --git-dir="$$cache" cat-file -e "$$pin" 2>/dev/null || \
-		  git --git-dir="$$cache" fetch --no-tags origin; }; \
+		  git --git-dir="$$cache" fetch --no-tags origin "$$pin"; } && \
+		git submodule update --init --no-fetch -- concord; \
 	fi
 	git submodule update --init --recursive
 
