@@ -147,7 +147,8 @@ Keep a separate JSON file per trial. Read the `resume` row. After enrollment, a 
 identity, peer and subnet before sending traffic. After five warmup echoes, one SOCKS stream carries serial
 4 KiB requests with byte-checked replies, first at 40/s (`paced`) and then continuously (`burst`) for four seconds
 each. `mbps` counts request payload only. RTT percentiles use nearest ranks. CPU, interrupt wakeups and end-of-window
-footprint cover the Simulator process including the traffic driver. Peak sampling is off. The paced window must complete 160 echoes within one interval of four seconds.
+footprint cover the Simulator process including the traffic driver. Peak sampling is off. All 160 paced replies must arrive within four seconds.
+A missed 25 ms send slot or a window overrun of 25 ms invalidates the trial.
 
 Report failures separately. Compare successful pairs with matching thermal states and stable, matching paths
 (`pathBeforeTraffic` and `meshPath`). The path samples bracket both windows. Run the ordinary lab trial too for

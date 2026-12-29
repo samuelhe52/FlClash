@@ -98,12 +98,19 @@ class ProtocolTests(unittest.TestCase):
                             root / 'App/LockedEnergy.swift', root / 'TestApproval.swift', '-o', binary], check=True)
             subprocess.run([binary], check=True)
 
+    def test_spawn_alarm_is_a_timeout(self):
+        with tempfile.TemporaryDirectory() as home, patch.object(probe, 'simctl') as spawn:
+            spawn.return_value.returncode = 142
+            result = probe.launch('booted', Path(home), 'concord', dict(benchmark=True))
+            self.assertEqual(result.get('failure'), 'timeout.process')
+
     def test_rejects_distorted_windows_even_after_failed_cleanup(self):
-        for count, lateness, burst_ms, reason in [(80, 0, 4000, 'pacing'), (160, 250, 4000, 'pacing'),
-                                                  (160, 1, 4500, 'duration')]:
+        for count, lateness, last, burst_ms, reason in [
+                (80, 0, 3980, 4000, 'pacing'), (160, 250, 3980, 4000, 'pacing'),
+                (160, 1, 4010, 4000, 'pacing'), (160, 1, 3980, 4500, 'duration')]:
             resume = dict(warmupExchanges=5, engineStart={}, idle={}, stateBeforeDemand='running',
                           tsnetLoadedBeforeDemand=True, firstDemandMs=2, meshPath='direct', pathBeforeTraffic='direct',
-                          paced=dict(exchanges=count, durationMs=4000, maxLatenessMs=lateness),
+                          paced=dict(exchanges=count, durationMs=max(4000, last), maxLatenessMs=lateness, lastReplyMs=last),
                           burst=dict(exchanges=500, durationMs=burst_ms))
             stats = {'peerEchoes': count + 505}
             with (self.subTest(reason=reason, count=count),

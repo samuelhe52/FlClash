@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import secrets
 import select
+import signal
 import socket
 import subprocess
 import sys
@@ -83,7 +84,9 @@ def launch(target, home, client, settings):
             try:
                 if settings.get('benchmark'):
                     env['SIMCTL_CHILD_PROBE_HOME'] = str(home)
-                    simctl('spawn', target, build.OUT / 'concord.app/Probe', timeout=240, check=False, env=env)
+                    child = simctl('spawn', target, build.OUT / 'concord.app/Probe', timeout=240, check=False, env=env)
+                    if child.returncode == 128 + signal.SIGALRM:
+                        return {'failure': 'timeout.process'}
                 else:
                     simctl('launch', '--console', target, bundle, timeout=240, check=False, env=env)
             except subprocess.TimeoutExpired:
@@ -222,7 +225,8 @@ def enrollment(target, raw, authority):
             resume['failure'] = 'benchmark.incomplete'
         elif any(abs(resume[mode].get('durationMs', 0) - 4000) >= 25 for mode in ('paced', 'burst')):
             resume['failure'] = 'benchmark.duration'
-        elif windows[0] != 160 or resume['paced'].get('maxLatenessMs', 25) >= 25:
+        elif (windows[0] != 160 or resume['paced'].get('maxLatenessMs', 25) >= 25
+              or resume['paced'].get('lastReplyMs', 4001) > 4000):
             resume['failure'] = 'benchmark.pacing'
         elif stats.get('peerEchoes') != sum(windows) + resume['warmupExchanges']:
             resume['failure'] = 'benchmark.peerCount'
