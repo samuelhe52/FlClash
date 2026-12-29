@@ -1,6 +1,6 @@
 # 005.003 — Hand outbound packets to the Tailscale reader
 
-[FlClash PR 10](https://github.com/samuelhe52/FlClash/pull/10) replaced upstream `75f4014f` with the fork at `2bbce6cf`, including [shared TX](https://github.com/samuelhe52/concord/pull/1) merged at `7da8d2bd`.
+[FlClash PR 10](https://github.com/samuelhe52/FlClash/pull/10) replaced upstream `75f4014f` with the fork at `98c52420`, including [shared TX](https://github.com/samuelhe52/concord/pull/1) merged at `7da8d2bd`.
 
 The maintainer asked for a shared outbound ring. The original inbound ring already let Rust read batches from Go. In the other direction each `cts_send` entered Go from a Rust thread, including when traffic was sparse. The measurements in [the action log](001-action.md#evidence) implicate Go's scheduler monitor.
 

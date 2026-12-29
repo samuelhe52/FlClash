@@ -1,6 +1,6 @@
 # 005.004 — Defer eligible iOS Tailscale nodes
 
-Upstream `75f4014f` started Tailscale with the VPN. [FlClash PR 10](https://github.com/samuelhe52/FlClash/pull/10) selects Concord `2bbce6cf` with [deferred startup](https://github.com/samuelhe52/concord/pull/2).
+Upstream `75f4014f` started Tailscale with the VPN. [FlClash PR 10](https://github.com/samuelhe52/FlClash/pull/10) selects Concord `98c52420` with [deferred startup](https://github.com/samuelhe52/concord/pull/2).
 
 The maintainer reversed the always-on choice when authorizing the [Concord fork](../001-ios-port/002-concord-fork.md). The trade-off is a delay on first use in exchange for keeping Go unloaded while an eligible tunnel serves ordinary traffic. After a wake the node stays up until stopped.
 

@@ -43,6 +43,7 @@ help: ## List every target and variable
 setup: submodules pub-get ## Fetch submodules and Dart packages
 
 submodules: ## Update git submodules (Concord core, prism_ui)
+	git submodule sync -- concord
 	git submodule update --init --recursive
 
 pub-get: ## flutter pub get
