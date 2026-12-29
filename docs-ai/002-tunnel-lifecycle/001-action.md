@@ -8,6 +8,7 @@
 | 2026-12-29 | One VPN controller for the app and Control Center | `c6dd4ba7` |
 | 2026-12-29 | Switching between Cores without replaying requests | `cc7128a8` |
 | 2026-12-29 | Dashboard follows the system VPN session | `009e005a` |
+| 2026-12-29 | Host reports a network path only when it changes; confirmed on the iPhone | `76880c4f` |
 
 ## Outcome & current state (as of 2026-12-29)
 

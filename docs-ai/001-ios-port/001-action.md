@@ -23,10 +23,9 @@ All eight fork pull requests were merged on 2026-12-29, on top of upstream `3bd2
 | Profile import, offline replay, selection, DNS packets, IPC, restart | Simulator, without a system VPN | Passed |
 | Signed install, profile import, VPN start | Physical iPhone | Passed |
 | Direct traffic | Physical iPhone | Works |
-| Proxied traffic | Physical iPhone | Failed initially, worked with the [proxy DNS override](../003-dns-and-routes/002-proxy-dns.md) |
+| Proxied traffic | Physical iPhone | Failed initially; works with the [automatic proxy DNS fix](../003-dns-and-routes/002-proxy-dns.md) |
 
 ## Open issues
 
-- Verify the [automatic proxy DNS fix](../003-dns-and-routes/002-proxy-dns.md) on the physical iPhone with the manual override removed.
 - Not yet tested on a device: DNS leaks, IPv6, Tailscale routing, Wi-Fi and cellular handoff, sleep, long background runs, Settings and Control Center, memory and battery.
 - FlClash has not been compared with Clash Mi. Only the engines were compared; see [005](../005-memory-and-performance/000-plan.md).

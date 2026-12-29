@@ -8,6 +8,7 @@
 | 2026-12-29 | DNS listener removed by the iOS recipe | `d975a55f` |
 | 2026-12-29 | System DNS replies built in one buffer | `bd685473` |
 | 2026-12-29 | First test on a physical iPhone: proxied traffic fails | — |
+| 2026-12-29 | Self-referencing proxy resolver cleared automatically; confirmed on the iPhone | `53d450ac` |
 
 ## Evidence
 
@@ -18,8 +19,4 @@
 
 ## Proxy resolution
 
-The first iPhone test recorded 22 direct connections and no proxied ones. The subscription pointed `proxy-server-nameserver` at its own listener, which the iOS recipe removed. An empty proxy nameserver list restored traffic on the phone. The [decision and follow-up](002-proxy-dns.md) explain when FlClash can apply the same behavior automatically.
-
-## Open issues
-
-Verify the automatic change on a physical iPhone with the override removed. The extension replays the last accepted profile, so the app must apply a new one first.
+The first iPhone test recorded 22 direct connections and no proxied ones. The subscription pointed `proxy-server-nameserver` at its own listener, which the iOS recipe removed. An empty proxy nameserver list restored traffic on the phone. The [decision and follow-up](002-proxy-dns.md) explain when FlClash applies the same behavior automatically. The maintainer confirmed that it works on the phone.

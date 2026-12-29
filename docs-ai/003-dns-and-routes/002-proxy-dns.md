@@ -17,9 +17,10 @@ The patch applies only while `proxy-server-nameserver` still holds the value FlC
 ## Evidence
 
 - **Physical iPhone, manual override.** With the VPN active, all 14 nodes visible in both samples went from failure to a measured delay. The selected node returned 109 ms and carried traffic in both directions. The override remained enabled. Tools → DNS applies it to every URL and file profile.
+- **Physical iPhone, automatic fix.** The maintainer tested a release build of `7ca19cb5` and confirmed that the fix works. The test plan was to remove the manual override, then check proxies with the VPN off, after a start in the app and after a start from Control Center. The result was reported as a whole, without separate results or measurements for each step.
 - **macOS, stock Concord with the iOS host profile.** A second Core could not take the first Core’s DNS port after its engine stopped. With one listener in fake-IP mode, the proxy lookup returned a synthetic address unless the hostname was excluded. With no listener and an empty proxy list, the ordinary DNS server returned a real address. This leaves IPv4 loopback inside the extension untested.
 - **macOS, FlClash recipe.** The regression in `test/common/ios_profile_test.dart` composes a self-referencing profile with stock Concord and gets an empty proxy resolver list. The cases above that must stay untouched keep theirs.
 
-## Open issues
+## Limits
 
-Verify the automatic change on an iPhone. Remove the manual override for the test and reapply the profile in the app so the extension can replay the new configuration. Check a hostname-based proxy with the VPN off, then verify proxied traffic after an in-app start and a Control Center start with the app suspended.
+A listener written as `:PORT` or `[::]:PORT` is not recognized. A profile that points at itself while `respect-rules` or a proxy policy is in effect still cannot resolve its proxies.

@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Implemented ([action](001-action.md)), [proxy DNS](002-proxy-dns.md) awaits iPhone verification |
+| **Status** | Implemented ([action](001-action.md)), [proxy DNS](002-proxy-dns.md) confirmed on iPhone |
 | **Anchor date** | 2026-12-29 |
 | **Related** | [002](../002-tunnel-lifecycle/000-plan.md), [004](../004-tailnet-identity/000-plan.md) |
 

@@ -6,9 +6,9 @@ Entries 001–005 were backfilled on 2026-12-29 from the fork's pull requests, c
 
 | ID | Anchor date | Topic / plan | Status | Outcome |
 | --- | --- | --- | --- | --- |
-| 001 | 2026-12-29 | [Port iOS on top of upstream](001-ios-port/000-plan.md) | Implemented, proxy traffic verified on iPhone with a DNS override | [Action](001-ios-port/001-action.md) |
-| 002 | 2026-12-29 | [Tunnel ownership and lifecycle](002-tunnel-lifecycle/000-plan.md) | Implemented; [handoff observed on iPhone](002-tunnel-lifecycle/002-host-path.md), sleep and recovery time untested | [Action](002-tunnel-lifecycle/001-action.md) |
-| 003 | 2026-12-29 | [DNS and routes in the tunnel](003-dns-and-routes/000-plan.md) | Implemented, [automatic proxy DNS fix](003-dns-and-routes/002-proxy-dns.md) awaits iPhone verification | [Action](003-dns-and-routes/001-action.md) |
+| 001 | 2026-12-29 | [Port iOS on top of upstream](001-ios-port/000-plan.md) | Implemented; proxied traffic works on a physical iPhone | [Action](001-ios-port/001-action.md) |
+| 002 | 2026-12-29 | [Tunnel ownership and lifecycle](002-tunnel-lifecycle/000-plan.md) | Implemented; [handoff observed on iPhone](002-tunnel-lifecycle/002-host-path.md), refresh fix confirmed there; sleep and recovery time untested | [Action](002-tunnel-lifecycle/001-action.md) |
+| 003 | 2026-12-29 | [DNS and routes in the tunnel](003-dns-and-routes/000-plan.md) | Implemented; [automatic proxy DNS fix](003-dns-and-routes/002-proxy-dns.md) confirmed on iPhone | [Action](003-dns-and-routes/001-action.md) |
 | 004 | 2026-12-29 | [Tailscale identity and imported profiles](004-tailnet-identity/000-plan.md) | Implemented; untested on a device | [Action](004-tailnet-identity/001-action.md) |
 | 005 | 2026-12-29 | [Memory limits and performance](005-memory-and-performance/000-plan.md) | Implemented; Simulator evidence only | [Action](005-memory-and-performance/001-action.md) |
 
