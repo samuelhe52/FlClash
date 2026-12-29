@@ -141,13 +141,13 @@ python3 tool/ios_probe/probe.py build --only concord
 python3 tool/ios_probe/probe.py mesh --lab --headscale "$HEADSCALE" --benchmark > build/mesh-trial.json
 ```
 
-Keep a separate JSON file per trial. Read the `resume` row. After enrollment, a fresh process starts the engine,
-measures four seconds before demand (`idle`, including any eager startup), records `stateBeforeDemand` and
+Keep a separate JSON file per trial. Read the `resume` row. After enrollment, a fresh headless process measures
+`engineStart` separately from the next four seconds (`idle`, including any remaining eager work), records `stateBeforeDemand` and
 `tsnetLoadedBeforeDemand`, then times the first MagicDNS A lookup (`firstDemandMs`). The lab checks the restored
 identity, peer and subnet before sending traffic. After five warmup echoes, one SOCKS stream carries serial
 4 KiB requests with byte-checked replies, first at 40/s (`paced`) and then continuously (`burst`) for four seconds
 each. `mbps` counts request payload only. RTT percentiles use nearest ranks. CPU, interrupt wakeups and end-of-window
-footprint cover the Simulator process including the traffic driver. Peak sampling is off for these trials.
+footprint cover the Simulator process including the traffic driver. Peak sampling is off. The paced window must complete 160 echoes within one interval of four seconds.
 
 Report failures separately. Compare successful pairs with matching thermal states and stable, matching paths
 (`pathBeforeTraffic` and `meshPath`). The path samples bracket both windows. Run the ordinary lab trial too for

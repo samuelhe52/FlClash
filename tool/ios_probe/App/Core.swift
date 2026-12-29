@@ -168,12 +168,12 @@ private final class RPC {
         let ping: JSON = ["network": "tailscale", "addr": ip, "timeoutMs": 5000]
         if input["discoveryFirst"] as? Bool == true {
             var before = try call("mesh.ping", ping)
+            output["initialPingUs"] = before["latencyUs"]
             if benchmark && before["path"] as? String == "relay" {
                 Thread.sleep(forTimeInterval: 1)
                 before = try call("mesh.ping", ping)
             }
             output["pathBeforeTraffic"] = before["path"]
-            output["initialPingUs"] = before["latencyUs"]
         }
         if benchmark {
             try echoes(ip, try portNumber(input, "port"), Int32(socks), &output)
@@ -278,6 +278,7 @@ func simulator(_ input: JSON, _ output: inout JSON) throws {
     try body.write(to: path, options: .atomic)
     defer { try? FileManager.default.removeItem(at: path) }
     try rpc.call("config.apply", ["source": ["whole": ["path": path.path]]])
+    let beforeStart = resources(), engineStart = instant()
     try rpc.call("engine.start")
     var preserve = false
     defer {
@@ -289,6 +290,7 @@ func simulator(_ input: JSON, _ output: inout JSON) throws {
     output["startMs"] = instant() - started
     if mesh {
         if phase == "resume" && input["benchmark"] as? Bool == true {
+            output["engineStart"] = try window(beforeStart, engineStart)
             try rpc.firstDemand(input, &output)
         }
         let identity = try rpc.join(input, &output)

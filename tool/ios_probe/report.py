@@ -50,7 +50,7 @@ def metrics(row):
         fields += ['peakBytes', 'finalBytes', 'cpuMs', 'wakeups', 'memoryPressureEvents']
     data = {key: [row[key]] for key in fields if key in row}
     if row.get('phase') == 'resume':
-        for mode in ('idle', 'paced', 'burst'):
+        for mode in ('engineStart', 'idle', 'paced', 'burst'):
             for field, value in row.get(mode, {}).items():
                 data[f'{mode}.{field}'] = [value]
     for s in row.get('samples', []):

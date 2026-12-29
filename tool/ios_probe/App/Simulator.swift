@@ -2,6 +2,17 @@
 import SwiftUI
 
 @main
+enum Entry {
+    static func main() {
+        if ProcessInfo.processInfo.environment["PROBE_ECHO"] == "1" {
+            alarm(225)
+            run()
+        } else {
+            Probe.main()
+        }
+    }
+}
+
 struct Probe: App {
     var body: some Scene {
         WindowGroup {

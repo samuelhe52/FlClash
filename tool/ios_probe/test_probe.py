@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import endpoint
 import probe
@@ -96,6 +97,17 @@ class ProtocolTests(unittest.TestCase):
             subprocess.run(['xcrun', '--sdk', 'macosx', 'swiftc', root / 'App/PeerApproval.swift',
                             root / 'App/LockedEnergy.swift', root / 'TestApproval.swift', '-o', binary], check=True)
             subprocess.run([binary], check=True)
+
+    def test_slow_echoes_do_not_pass_as_paced_traffic(self):
+        resume = dict(warmupExchanges=5, idle={}, stateBeforeDemand='running', tsnetLoadedBeforeDemand=True,
+                      firstDemandMs=2, meshPath='direct', pathBeforeTraffic='direct', logout=True,
+                      paced=dict(exchanges=80, durationMs=4000), burst=dict(exchanges=500))
+        with (patch.object(probe, 'approved_peer', return_value=contextlib.nullcontext({'peerEchoes': 585})),
+              patch.object(probe, 'trial_home', return_value=contextlib.nullcontext()),
+              patch.object(probe, 'dns_servers', return_value=[]),
+              patch.object(probe, 'launch', side_effect=[{}, resume])):
+            rows = probe.enrollment('booted', dict(benchmark=True, authKey='test'), None)
+        self.assertEqual(rows[1].get('failure'), 'benchmark.pacing')
 
     def test_mesh_requires_approved_peer_and_rejects_remote_http(self):
         for cfg in [dict(authKey='key'), dict(authKey='key', peerAuthKey='key', controlURL='http://example.org'),

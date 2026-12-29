@@ -1,7 +1,14 @@
 import Foundation
 
 typealias JSON = [String: Any]
-let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+let documents: URL = {
+    #if targetEnvironment(simulator)
+    if let home = ProcessInfo.processInfo.environment["PROBE_HOME"] {
+        return URL(fileURLWithPath: home, isDirectory: true)
+    }
+    #endif
+    return FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+}()
 func instant() -> Double { ProcessInfo.processInfo.systemUptime * 1000 }
 
 struct Failure: Error {

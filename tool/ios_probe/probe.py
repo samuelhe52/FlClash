@@ -81,9 +81,14 @@ def launch(target, home, client, settings):
             env = dict(os.environ, SIMCTL_CHILD_TS_DEBUG_USE_DERP_HTTP='true' if lab_relay else 'false')
             env['SIMCTL_CHILD_PROBE_ECHO'] = '1' if settings.get('benchmark') else '0'
             try:
-                simctl('launch', '--console', target, bundle, timeout=240, check=False, env=env)
+                if settings.get('benchmark'):
+                    env['SIMCTL_CHILD_PROBE_HOME'] = str(home)
+                    simctl('spawn', target, build.OUT / 'concord.app/Probe', timeout=240, check=False, env=env)
+                else:
+                    simctl('launch', '--console', target, bundle, timeout=240, check=False, env=env)
             except subprocess.TimeoutExpired:
-                simctl('terminate', target, bundle, check=False)
+                if not settings.get('benchmark'):
+                    simctl('terminate', target, bundle, check=False)
                 return {'failure': 'timeout.process'}
         if not result.exists():
             return {'failure': 'launchOrCrash'}
@@ -172,13 +177,23 @@ def mesh(args, target):
         return enrollment(target, cfg, authority)
 
 
+@contextlib.contextmanager
+def trial_home(target, benchmark):
+    if benchmark:
+        with tempfile.TemporaryDirectory() as home:
+            yield Path(home)
+    else:
+        with installed(target, 'concord') as home:
+            yield home
+
+
 def enrollment(target, raw, authority):
     keys = ('authKey', 'peerAuthKey', 'controlURL', 'peer', 'ip', 'ipv6', 'port', 'udpPort', 'banner',
             'subnet', 'subnetPort', 'subnetBanner', 'discoveryFirst', 'benchmark')
     cfg = {key: raw[key] for key in keys if key in raw}
     cfg.update(hostname='probe-' + secrets.token_hex(6), dns=dns_servers())
     rows = []
-    with approved_peer(cfg, authority) as stats, installed(target, 'concord') as home:
+    with approved_peer(cfg, authority) as stats, trial_home(target, cfg.get('benchmark')) as home:
         auth = cfg.pop('authKey')
         try:
             for phase in ('join', 'resume'):
@@ -205,6 +220,8 @@ def enrollment(target, raw, authority):
                     'meshPath', 'pathBeforeTraffic'}
         if not all(windows) or not required.issubset(resume) or 'peakBytes' in resume:
             resume['failure'] = 'benchmark.incomplete'
+        elif windows[0] != 160 or abs(resume['paced']['durationMs'] - 4000) >= 25:
+            resume['failure'] = 'benchmark.pacing'
         elif stats.get('peerEchoes') != sum(windows) + resume['warmupExchanges']:
             resume['failure'] = 'benchmark.peerCount'
     return rows
