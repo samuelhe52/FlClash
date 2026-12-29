@@ -433,7 +433,7 @@ the toolchain pinned in `concord/rust-toolchain.toml` must be installed.
 Work inside it from `concord/`:
 
 ```bash
-cargo build --release -p concord-desktop          # target/release/concord
+CFLAGS=-DNDEBUG CXXFLAGS=-DNDEBUG cargo build --release --locked -p concord-desktop
 cargo fmt --check
 cargo clippy --workspace --all-targets -- -D warnings
 CONCORD_REQUIRE_APP_TREE=1 cargo test --workspace
@@ -457,6 +457,7 @@ do not `cargo clean` a tree someone else is building. Release uses fat LTO, so b
 the question. Run `cargo` with `CARGO_INCREMENTAL=0` and without a stale `all_proxy`.
 
 The `rust-core` job in `build.yaml` checks the public Concord submodule out into `concord/` without a token.
+The local size check uses the same 40,000,000-byte budget and defines `NDEBUG` for C and C++ as the app build does.
 The `upload` job waits for it before publishing a release. In the Concord fork, PRs run the focused checks in
 `.github/workflows/fork.yaml`. Dispatch `.github/workflows/ci.yaml` there to run the full matrix with Concord's
 own `CORE_MAX_BYTES`.
