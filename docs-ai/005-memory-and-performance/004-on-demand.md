@@ -1,5 +1,7 @@
 # 005.004 — Defer eligible iOS Tailscale nodes
 
+**Integration pending.** With the upstream `75f4014f` pin, Tailscale still starts with the VPN. This decision requires [Concord PR 2](https://github.com/samuelhe52/concord/pull/2) (implementation at `5653ae71`) and [FlClash PR 10](https://github.com/samuelhe52/FlClash/pull/10) (host support at `e0f7bb7a`).
+
 The maintainer reversed the always-on choice when authorizing the [Concord fork](../001-ios-port/002-concord-fork.md). The trade-off is a delay on first use in exchange for keeping Go unloaded while an eligible tunnel serves ordinary traffic. After a wake the node stays up until stopped.
 
 The following boundaries are implementation choices in Concord fork PR 2 and FlClash PR 10.
