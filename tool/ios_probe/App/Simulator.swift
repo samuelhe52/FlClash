@@ -5,7 +5,7 @@ import SwiftUI
 struct Probe: App {
     var body: some Scene {
         WindowGroup {
-            ProgressView("Isolated network trial")
+            Text("Isolated network trial")
                 .task { await Task.detached(priority: .userInitiated) { run() }.value }
         }
     }

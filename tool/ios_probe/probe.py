@@ -79,6 +79,7 @@ def launch(target, home, client, settings):
             # Go takes its environment at process launch, before Swift loads the library.
             lab_relay = client == 'concord' and settings.get('requireRoute') == lab.CIDR
             env = dict(os.environ, SIMCTL_CHILD_TS_DEBUG_USE_DERP_HTTP='true' if lab_relay else 'false')
+            env['SIMCTL_CHILD_PROBE_ECHO'] = '1' if settings.get('benchmark') else '0'
             try:
                 simctl('launch', '--console', target, bundle, timeout=240, check=False, env=env)
             except subprocess.TimeoutExpired:
@@ -133,6 +134,7 @@ def approved_peer(cfg, authority):
             if authority:
                 peer['labSubnet'] = lab.CIDR
                 peer['labService'] = lab.SERVICE
+                peer['benchmark'] = cfg.get('benchmark', False)
             process.stdin.write(json.dumps(peer).encode() + b'\n')
             process.stdin.flush()
             require(select.select([process.stdout], [], [], 95)[0], 'Peer join timeout.')
@@ -156,6 +158,8 @@ def approved_peer(cfg, authority):
 
 
 def mesh(args, target):
+    require(not args.benchmark or (args.lab and not args.traffic_first),
+            '--benchmark requires --lab and discovery pings.')
     if args.smoke:
         with installed(target, 'concord') as home:
             return [dict(launch(target, home, 'concord', {'phase': 'smoke'}), phase='smoke')]
@@ -164,12 +168,13 @@ def mesh(args, target):
         cfg = authority.clients() if authority else json.load(sys.stdin)
         validate_mesh(cfg)
         cfg['discoveryFirst'] = not args.traffic_first
+        cfg['benchmark'] = args.benchmark
         return enrollment(target, cfg, authority)
 
 
 def enrollment(target, raw, authority):
     keys = ('authKey', 'peerAuthKey', 'controlURL', 'peer', 'ip', 'ipv6', 'port', 'udpPort', 'banner',
-            'subnet', 'subnetPort', 'subnetBanner', 'discoveryFirst')
+            'subnet', 'subnetPort', 'subnetBanner', 'discoveryFirst', 'benchmark')
     cfg = {key: raw[key] for key in keys if key in raw}
     cfg.update(hostname='probe-' + secrets.token_hex(6), dns=dns_servers())
     rows = []
@@ -193,6 +198,15 @@ def enrollment(target, raw, authority):
                     rows[-1]['failure'] = 'unconfirmedLogout'
     if stats:
         rows[-1]['peerTotals'] = stats
+    if cfg.get('benchmark') and not any('failure' in row for row in rows):
+        resume = rows[1]
+        windows = [resume.get(mode, {}).get('exchanges', 0) for mode in ('paced', 'burst')]
+        required = {'warmupExchanges', 'firstDemandMs', 'idle', 'tsnetLoadedBeforeDemand', 'stateBeforeDemand',
+                    'meshPath', 'pathBeforeTraffic'}
+        if not all(windows) or not required.issubset(resume) or 'peakBytes' in resume:
+            resume['failure'] = 'benchmark.incomplete'
+        elif stats.get('peerEchoes') != sum(windows) + resume['warmupExchanges']:
+            resume['failure'] = 'benchmark.peerCount'
     return rows
 
 
@@ -249,6 +263,7 @@ def main():
     mode.add_argument('--smoke', action='store_true', help='ABI and engine bootstrap only. No keys, no join.')
     mode.add_argument('--lab', action='store_true', help='Start disposable loopback Headscale, user-mode peer and test subnet.')
     tail.add_argument('--headscale', default='headscale', help='Headscale v0.29.9 executable for --lab.')
+    tail.add_argument('--benchmark', action='store_true', help='Measure idle, first MagicDNS lookup and 4 KiB echo windows in --lab.')
     tail.add_argument('--traffic-first', action='store_true', help='Measure 300 cold packets over 15 seconds without a prior mesh ping.')
     run.add_argument('--quick', action='store_true', help='One ABBA block, two probes, five datagrams, 320 KiB/trial.')
     run.add_argument('--remote', action='store_true', help='Private JSON stdin: endpoint settings plus directExit, proxyExit and node.')

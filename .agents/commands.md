@@ -132,6 +132,27 @@ python3 tool/ios_probe/probe.py sim --device "$SIMULATOR_UDID" > build/simulator
 python3 tool/ios_probe/probe.py report < build/simulator.json
 ```
 
+To compare two Concord revisions, build the Simulator frameworks and the same probe at each revision. Run
+the following trial with one framework pair at a time. Alternate order in successive pairs (AB, BA).
+
+```bash
+bash tool/build_ios_core.sh iphonesimulator
+python3 tool/ios_probe/probe.py build --only concord
+python3 tool/ios_probe/probe.py mesh --lab --headscale "$HEADSCALE" --benchmark > build/mesh-trial.json
+```
+
+Keep a separate JSON file per trial. Read the `resume` row. After enrollment, a fresh process starts the engine,
+measures four seconds before demand (`idle`, including any eager startup), records `stateBeforeDemand` and
+`tsnetLoadedBeforeDemand`, then times the first MagicDNS A lookup (`firstDemandMs`). The lab checks the restored
+identity, peer and subnet before sending traffic. After five warmup echoes, one SOCKS stream carries serial
+4 KiB requests with byte-checked replies, first at 40/s (`paced`) and then continuously (`burst`) for four seconds
+each. `mbps` counts request payload only. RTT percentiles use nearest ranks. CPU, interrupt wakeups and end-of-window
+footprint cover the Simulator process including the traffic driver. Peak sampling is off for these trials.
+
+Report failures separately. Compare successful pairs with matching thermal states and stable, matching paths
+(`pathBeforeTraffic` and `meshPath`). The path samples bracket both windows. Run the ordinary lab trial too for
+UDP, IPv6 and subnet traffic. Simulator wakeups cannot establish battery savings on a phone.
+
 On a physical iPhone, sign and install the Phone Release target with a unique ID. Disconnect the debugger.
 
 ```bash
