@@ -27,7 +27,8 @@ struct TunnelOptions: Decodable, Equatable {
 }
 
 // Stock Concord returns no digest on replay. Its immutable body survives picks and config patches;
-// only a new apply replaces the generation, so the profile and the VPN settings must name the same one.
+// only a new apply replaces the generation, so the profile and the VPN settings must name the same one
+// (docs-ai 002).
 private struct Accepted: Decodable {
     struct Body: Decodable {
         struct Section: Decodable {

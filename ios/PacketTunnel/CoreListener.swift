@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-// Concord's stock listener can stop only once. NetworkExtension can reuse this process.
+// Concord's stock listener can stop only once. NetworkExtension can reuse this process (docs-ai 002).
 final class CoreListener: @unchecked Sendable {
     let token: String
     let path: String

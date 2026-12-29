@@ -27,6 +27,9 @@ Read these only when the task touches their area:
   `.agents/skills/`, and worktree hygiene.
 - [.agents/flutter-upgrade.md](.agents/flutter-upgrade.md): SDK-pinned workarounds to recheck before changing the
   Flutter version.
+- [docs-ai/README.md](docs-ai/README.md): why this fork's iOS port works as it does and where it departs from
+  upstream, before changing or debugging iOS behavior.
+- Use the `docs-ai` skill to read and record this fork's iOS decisions per [docs-ai/workflow.md](docs-ai/workflow.md).
 - [concord/AGENTS.md](concord/AGENTS.md): the Rust core's own rules, for any change inside `concord/`.
 
 ## Highest Priority Rules
