@@ -35,6 +35,15 @@ enum TunnelTests {
         ]])
         let local: Set<CIDR> = try [CIDR("10.30.1.5/24")]
         let plan = try RoutePlan(options: settings, ipv6: true, peers: peers, local: local)
+        let pending = try Tailnet.routes(["state": "onDemand", "pendingRoutes": [
+            "10.20.30.0/24", "10.30.0.0/16", "fd00:30::/64",
+        ]])
+        try expect(RoutePlan(options: settings, ipv6: true, peers: pending, local: local) == plan)
+        let transitioning = try Tailnet.routes([
+            "state": "running", "peers": [["routes": ["10.20.30.0/24"]]],
+            "pendingRoutes": ["10.30.0.0/16", "fd00:30::/64"],
+        ])
+        try expect(transitioning == pending)
         for route in ["10.20.30.0/24", "100.64.0.0/10", "fd7a:115c:a1e0::/48", "fd00:30::/64",
                       "198.18.0.0/30", "fdfe:dcba:9876::/126"] {
             let cidr = try CIDR(route)

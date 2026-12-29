@@ -38,8 +38,10 @@ enum Tailnet {
     }
 
     static func routes(_ status: [String: Any]) throws -> Set<CIDR> {
-        guard status["state"] as? String == "running", let peers = status["peers"] as? [[String: Any]] else { return [] }
-        var routes = Set<CIDR>()
+        var routes = Set(try (status["pendingRoutes"] as? [String] ?? []).map(CIDR.init))
+        guard status["state"] as? String == "running", let peers = status["peers"] as? [[String: Any]] else {
+            return routes
+        }
         for peer in peers {
             for route in peer["routes"] as? [String] ?? [] { routes.insert(try CIDR(route)) }
         }
