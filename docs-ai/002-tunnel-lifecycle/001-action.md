@@ -21,4 +21,4 @@ Implemented as planned. The native side is in `ios/PacketTunnel/` and `ios/Share
 
 ## Open issues
 
-- The app starts the extension before it idles its own Core, so both hold the same configuration for a moment. That is harmless only while neither opens a fixed port; see [003](../003-dns-and-routes/001-action.md#open-issues).
+- The app starts the extension before it idles its own Core, so both hold the same configuration for a moment. They must avoid binding the same fixed port. The [DNS decision](../003-dns-and-routes/000-plan.md#the-dns-listener) covers this overlap.

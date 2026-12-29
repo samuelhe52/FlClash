@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Implemented ([action](001-action.md)); the DNS listener decision is under review |
+| **Status** | Implemented ([action](001-action.md)), [proxy DNS](002-proxy-dns.md) awaits iPhone verification |
 | **Anchor date** | 2026-12-29 |
 | **Related** | [002](../002-tunnel-lifecycle/000-plan.md), [004](../004-tailnet-identity/000-plan.md) |
 
@@ -18,7 +18,7 @@ Once the VPN is up, iOS reports the tunnel's own resolver as the system DNS. A C
 
 **Reason.** Concord opens the listener when a profile is applied, not when the engine starts. If the app has applied a profile and iOS then suspends it, the app still holds the port and can't release it. A VPN started from Control Center would find the port taken.
 
-**What it missed.** A profile can use its own listener as an upstream, for example `proxy-server-nameserver: 127.0.0.1:PORT` beside `dns.listen: 0.0.0.0:PORT`. The recipe deletes the listener and keeps the reference to it, and nothing warns the user. See the [open issues](001-action.md#open-issues).
+**What it missed.** A profile can use its own listener as an upstream, for example `proxy-server-nameserver: 127.0.0.1:PORT` beside `dns.listen: 0.0.0.0:PORT`. Deleting the listener left that reference pointing to an absent resolver. [003.002](002-proxy-dns.md) handles a single self-reference while keeping the port closed.
 
 ## Other decisions
 
@@ -35,3 +35,7 @@ Once the VPN is up, iOS reports the tunnel's own resolver as the system DNS. A C
 ## Validation and acceptance criteria
 
 On a physical iPhone: proxied HTTPS and UDP use the expected exit, no DNS or IPv6 bypasses the tunnel, a tailnet peer resolves by name, and an overlapping LAN stays direct.
+
+## Amendments
+
+- 2026-12-29 — [Resolve a proxy through the profile’s own DNS on iOS](002-proxy-dns.md).
