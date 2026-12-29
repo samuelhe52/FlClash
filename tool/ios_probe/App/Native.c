@@ -131,12 +131,21 @@ int echo_connect(const char *host, int port, int socks) {
     return open_path(host, port, socks, NULL, NULL);
 }
 
-bool echo_block(int fd, uint64_t token, uint64_t sequence) {
+static EchoResult echo_failure(void) {
+    return errno == EAGAIN || errno == EWOULDBLOCK || errno == ETIMEDOUT ? ECHO_TIMEOUT : ECHO_TRANSPORT;
+}
+
+EchoResult echo_block(int fd, uint64_t token, uint64_t sequence) {
     uint64_t frame[ECHO_BYTES / sizeof(uint64_t)] = {token, sequence};
     uint8_t reply[ECHO_BYTES];
-    return send_all(fd, frame, sizeof frame)
-        && recv(fd, reply, sizeof reply, MSG_WAITALL) == sizeof reply
-        && !memcmp(frame, reply, sizeof frame);
+    if (!send_all(fd, frame, sizeof frame)) return echo_failure();
+    for (size_t got = 0; got < sizeof reply;) {
+        ssize_t n = recv(fd, reply + got, sizeof reply - got, MSG_WAITALL);
+        if (n < 0) return echo_failure();
+        if (!n) return ECHO_TRANSPORT;
+        got += n;
+    }
+    return memcmp(frame, reply, sizeof frame) ? ECHO_PAYLOAD : ECHO_OK;
 }
 
 int tcp_check(const char *host, int port, int socks, bool banner) {

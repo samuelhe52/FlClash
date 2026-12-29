@@ -213,7 +213,12 @@ private func echoes(_ host: String, _ port: Int32, _ socks: Int32, _ output: ino
     var sequence: UInt64 = 0
     func exchange() throws {
         sequence += 1
-        guard echo_block(fd, token, sequence) else { throw Failure("echo.payload") }
+        switch echo_block(fd, token, sequence) {
+        case ECHO_OK: return
+        case ECHO_TIMEOUT: throw Failure("timeout.echo")
+        case ECHO_PAYLOAD: throw Failure("echo.payload")
+        default: throw Failure("echo.transport")
+        }
     }
     for _ in 0..<5 { try exchange() }
     output["warmupExchanges"] = sequence

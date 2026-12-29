@@ -86,15 +86,15 @@ def launch(target, home, client, settings):
                     env['SIMCTL_CHILD_PROBE_HOME'] = str(home)
                     child = simctl('spawn', target, build.OUT / 'concord.app/Probe', timeout=240, check=False, env=env)
                     if child.returncode == 128 + signal.SIGALRM:
-                        return {'failure': 'timeout.process'}
+                        return {'failure': 'timeout.process', 'loopbackLab': lab_relay}
                 else:
                     simctl('launch', '--console', target, bundle, timeout=240, check=False, env=env)
             except subprocess.TimeoutExpired:
                 if not settings.get('benchmark'):
                     simctl('terminate', target, bundle, check=False)
-                return {'failure': 'timeout.process'}
+                return {'failure': 'timeout.process', 'loopbackLab': lab_relay}
         if not result.exists():
-            return {'failure': 'launchOrCrash'}
+            return {'failure': 'launchOrCrash', 'loopbackLab': lab_relay}
         row = json.loads(result.read_text())
         if row.get('stopped') is False:
             row.setdefault('failure', 'engine.stop')
@@ -213,7 +213,7 @@ def enrollment(target, raw, authority):
                 cleanup = launch(target, home, 'concord', dict(cfg, phase='cleanup'))
                 rows.append(dict(cleanup, phase='cleanup'))
                 if not cleanup.get('logout'):
-                    rows[-1]['failure'] = 'unconfirmedLogout'
+                    rows[-1].setdefault('failure', 'unconfirmedLogout')
     if stats:
         rows[-1]['peerTotals'] = stats
     resume = next((row for row in rows if row['phase'] == 'resume'), None)
@@ -223,7 +223,7 @@ def enrollment(target, raw, authority):
                     'meshPath', 'pathBeforeTraffic'}
         if not all(windows) or not required.issubset(resume) or 'peakBytes' in resume:
             resume['failure'] = 'benchmark.incomplete'
-        elif any(abs(resume[mode].get('durationMs', 0) - 4000) >= 25 for mode in ('paced', 'burst')):
+        elif any(abs(resume[mode].get('durationMs', 0) - 4000) >= 25 for mode in ('idle', 'paced', 'burst')):
             resume['failure'] = 'benchmark.duration'
         elif (windows[0] != 160 or resume['paced'].get('maxLatenessMs', 25) >= 25
               or resume['paced'].get('lastReplyMs', 4001) > 4000):

@@ -3,6 +3,7 @@ import ctypes as c
 import json
 import socket
 import socketserver
+import struct
 import threading
 from pathlib import Path
 import subprocess
@@ -101,14 +102,16 @@ class ProtocolTests(unittest.TestCase):
     def test_spawn_alarm_is_a_timeout(self):
         with tempfile.TemporaryDirectory() as home, patch.object(probe, 'simctl') as spawn:
             spawn.return_value.returncode = 142
-            result = probe.launch('booted', Path(home), 'concord', dict(benchmark=True))
+            result = probe.launch('booted', Path(home), 'concord', dict(benchmark=True, requireRoute=probe.lab.CIDR))
             self.assertEqual(result.get('failure'), 'timeout.process')
+            self.assertTrue(result.get('loopbackLab'))
 
     def test_rejects_distorted_windows_even_after_failed_cleanup(self):
-        for count, lateness, last, burst_ms, reason in [
-                (80, 0, 3980, 4000, 'pacing'), (160, 250, 3980, 4000, 'pacing'),
-                (160, 1, 4010, 4000, 'pacing'), (160, 1, 3980, 4500, 'duration')]:
-            resume = dict(warmupExchanges=5, engineStart={}, idle={}, stateBeforeDemand='running',
+        for count, lateness, last, burst_ms, idle_ms, reason in [
+                (80, 0, 3980, 4000, 4000, 'pacing'), (160, 250, 3980, 4000, 4000, 'pacing'),
+                (160, 1, 4010, 4000, 4000, 'pacing'), (160, 1, 3980, 4500, 4000, 'duration'),
+                (160, 1, 3980, 4000, 4100, 'duration')]:
+            resume = dict(warmupExchanges=5, engineStart={}, idle=dict(durationMs=idle_ms), stateBeforeDemand='running',
                           tsnetLoadedBeforeDemand=True, firstDemandMs=2, meshPath='direct', pathBeforeTraffic='direct',
                           paced=dict(exchanges=count, durationMs=max(4000, last), maxLatenessMs=lateness, lastReplyMs=last),
                           burst=dict(exchanges=500, durationMs=burst_ms))
@@ -117,10 +120,10 @@ class ProtocolTests(unittest.TestCase):
                   patch.object(probe, 'approved_peer', return_value=contextlib.nullcontext(stats)),
                   patch.object(probe, 'trial_home', return_value=contextlib.nullcontext()),
                   patch.object(probe, 'dns_servers', return_value=[]),
-                  patch.object(probe, 'launch', side_effect=[{}, resume, {}])):
+                  patch.object(probe, 'launch', side_effect=[{}, resume, {'failure': 'timeout.process'}])):
                 rows = probe.enrollment('booted', dict(benchmark=True, authKey='test'), None)
                 self.assertEqual(rows[1].get('failure'), 'benchmark.' + reason)
-                self.assertEqual(rows[2].get('failure'), 'unconfirmedLogout')
+                self.assertEqual(rows[2].get('failure'), 'timeout.process')
 
     def test_mesh_requires_approved_peer_and_rejects_remote_http(self):
         for cfg in [dict(authKey='key'), dict(authKey='key', peerAuthKey='key', controlURL='http://example.org'),
@@ -157,7 +160,7 @@ class TransportTests(unittest.TestCase):
 
     def test_echo_rejects_stale_reply_on_reused_stream(self):
         self.client.echo_block.argtypes = [c.c_int, c.c_uint64, c.c_uint64]
-        self.client.echo_block.restype = c.c_bool
+        self.client.echo_block.restype = c.c_int
         client, peer = socket.socketpair()
         with client:
             def respond():
@@ -169,9 +172,16 @@ class TransportTests(unittest.TestCase):
 
             worker = threading.Thread(target=respond)
             worker.start()
-            self.assertTrue(self.client.echo_block(client.fileno(), 42, 1))
-            self.assertFalse(self.client.echo_block(client.fileno(), 42, 2))
+            self.assertEqual(self.client.echo_block(client.fileno(), 42, 1), 0)
+            self.assertEqual(self.client.echo_block(client.fileno(), 42, 2), 1)
             worker.join()
+
+        client, peer = socket.socketpair()
+        with client, peer:
+            client.setsockopt(socket.SOL_SOCKET, socket.SO_RCVTIMEO, struct.pack('@ll', 0, 30000))
+            self.assertEqual(self.client.echo_block(client.fileno(), 42, 3), 2)
+            peer.shutdown(socket.SHUT_WR)
+            self.assertEqual(self.client.echo_block(client.fileno(), 42, 4), 3)
 
     def test_route_outages_retain_independent_proofs(self):
         class IPv6(socketserver.TCPServer):
