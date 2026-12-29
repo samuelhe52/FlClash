@@ -29,7 +29,7 @@ Once the VPN is up, iOS reports the tunnel's own resolver as the system DNS. A C
 | Always route the tailnet ranges into the tunnel and cut them out of the private-network exclusions. | Implementation | FlClash's default exclusions include `fc00::/7`, which contains Tailscale's IPv6 range. |
 | Route accepted subnets into the tunnel, except those that overlap a network the phone is on. | Implementation | The LAN the phone is connected to has to stay reachable. |
 | Leave out Clash Mi's broad exclusion of Apple's addresses. | Implementation | Reason not recorded. Clash Mi's documentation reports push notification problems, so recheck this if notifications fail. |
-| Route IPv6 into the tunnel only when the physical network has an IPv6 route. | Implementation | A local IPv6 address alone doesn't mean IPv6 works. Tailnet IPv6 is always routed. |
+| Install ordinary IPv6 routes only when Concord enables IPv6 and the physical network routes it. | Implementation | A local IPv6 address alone doesn't mean IPv6 works. The tunnel subnet, reserved tailnet range and eligible accepted IPv6 subnets are independent of both checks. |
 | Reset connections only when the physical network really changes: another interface, or another gateway or subnet on the same one. | Implementation, with Clash Mi as reference | Two Wi-Fi networks share an interface name. A DNS change alone shouldn't drop connections. |
 
 ## Validation and acceptance criteria
