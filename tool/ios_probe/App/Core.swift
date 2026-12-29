@@ -218,11 +218,14 @@ private func echoes(_ host: String, _ port: Int32, _ socks: Int32, _ output: ino
     for _ in 0..<5 { try exchange() }
     output["warmupExchanges"] = sequence
     for (mode, interval) in [("paced", 25.0), ("burst", 0.0)] {
-        var times = [Double]()
+        var times = [Double](), maxLateness = 0.0
         times.reserveCapacity(16384)
         let before = resources(), started = instant()
         repeat {
             let begin = instant()
+            if interval > 0 {
+                maxLateness = max(maxLateness, begin - started - Double(times.count) * interval)
+            }
             try exchange()
             times.append((instant() - begin) * 1000)
             if interval > 0 {
@@ -230,7 +233,9 @@ private func echoes(_ host: String, _ port: Int32, _ socks: Int32, _ output: ino
                 if left > 0 { Thread.sleep(forTimeInterval: left / 1000) }
             }
         } while instant() - started < 4000
-        output[mode] = try window(before, started, times: times)
+        var result = try window(before, started, times: times)
+        if interval > 0 { result["maxLatenessMs"] = maxLateness }
+        output[mode] = result
     }
 }
 #endif

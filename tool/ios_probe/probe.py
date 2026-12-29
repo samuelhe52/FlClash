@@ -213,14 +213,16 @@ def enrollment(target, raw, authority):
                     rows[-1]['failure'] = 'unconfirmedLogout'
     if stats:
         rows[-1]['peerTotals'] = stats
-    if cfg.get('benchmark') and not any('failure' in row for row in rows):
-        resume = rows[1]
+    resume = next((row for row in rows if row['phase'] == 'resume'), None)
+    if cfg.get('benchmark') and resume and 'failure' not in resume:
         windows = [resume.get(mode, {}).get('exchanges', 0) for mode in ('paced', 'burst')]
-        required = {'warmupExchanges', 'firstDemandMs', 'idle', 'tsnetLoadedBeforeDemand', 'stateBeforeDemand',
+        required = {'engineStart', 'warmupExchanges', 'firstDemandMs', 'idle', 'tsnetLoadedBeforeDemand', 'stateBeforeDemand',
                     'meshPath', 'pathBeforeTraffic'}
         if not all(windows) or not required.issubset(resume) or 'peakBytes' in resume:
             resume['failure'] = 'benchmark.incomplete'
-        elif windows[0] != 160 or abs(resume['paced']['durationMs'] - 4000) >= 25:
+        elif any(abs(resume[mode].get('durationMs', 0) - 4000) >= 25 for mode in ('paced', 'burst')):
+            resume['failure'] = 'benchmark.duration'
+        elif windows[0] != 160 or resume['paced'].get('maxLatenessMs', 25) >= 25:
             resume['failure'] = 'benchmark.pacing'
         elif stats.get('peerEchoes') != sum(windows) + resume['warmupExchanges']:
             resume['failure'] = 'benchmark.peerCount'

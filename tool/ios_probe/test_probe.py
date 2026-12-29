@@ -98,16 +98,22 @@ class ProtocolTests(unittest.TestCase):
                             root / 'App/LockedEnergy.swift', root / 'TestApproval.swift', '-o', binary], check=True)
             subprocess.run([binary], check=True)
 
-    def test_slow_echoes_do_not_pass_as_paced_traffic(self):
-        resume = dict(warmupExchanges=5, idle={}, stateBeforeDemand='running', tsnetLoadedBeforeDemand=True,
-                      firstDemandMs=2, meshPath='direct', pathBeforeTraffic='direct', logout=True,
-                      paced=dict(exchanges=80, durationMs=4000), burst=dict(exchanges=500))
-        with (patch.object(probe, 'approved_peer', return_value=contextlib.nullcontext({'peerEchoes': 585})),
-              patch.object(probe, 'trial_home', return_value=contextlib.nullcontext()),
-              patch.object(probe, 'dns_servers', return_value=[]),
-              patch.object(probe, 'launch', side_effect=[{}, resume])):
-            rows = probe.enrollment('booted', dict(benchmark=True, authKey='test'), None)
-        self.assertEqual(rows[1].get('failure'), 'benchmark.pacing')
+    def test_rejects_distorted_windows_even_after_failed_cleanup(self):
+        for count, lateness, burst_ms, reason in [(80, 0, 4000, 'pacing'), (160, 250, 4000, 'pacing'),
+                                                  (160, 1, 4500, 'duration')]:
+            resume = dict(warmupExchanges=5, engineStart={}, idle={}, stateBeforeDemand='running',
+                          tsnetLoadedBeforeDemand=True, firstDemandMs=2, meshPath='direct', pathBeforeTraffic='direct',
+                          paced=dict(exchanges=count, durationMs=4000, maxLatenessMs=lateness),
+                          burst=dict(exchanges=500, durationMs=burst_ms))
+            stats = {'peerEchoes': count + 505}
+            with (self.subTest(reason=reason, count=count),
+                  patch.object(probe, 'approved_peer', return_value=contextlib.nullcontext(stats)),
+                  patch.object(probe, 'trial_home', return_value=contextlib.nullcontext()),
+                  patch.object(probe, 'dns_servers', return_value=[]),
+                  patch.object(probe, 'launch', side_effect=[{}, resume, {}])):
+                rows = probe.enrollment('booted', dict(benchmark=True, authKey='test'), None)
+                self.assertEqual(rows[1].get('failure'), 'benchmark.' + reason)
+                self.assertEqual(rows[2].get('failure'), 'unconfirmedLogout')
 
     def test_mesh_requires_approved_peer_and_rejects_remote_http(self):
         for cfg in [dict(authKey='key'), dict(authKey='key', peerAuthKey='key', controlURL='http://example.org'),
