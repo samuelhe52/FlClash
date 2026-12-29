@@ -8,18 +8,20 @@ private final class RPC {
     private let condition = NSCondition()
     private var reply: JSON?
     private var ended = false
+    private let path = Bundle.main.bundleURL.appendingPathComponent("Frameworks/ConcordTsnet.framework/ConcordTsnet").path
     private var library: UnsafeMutableRawPointer?
     private let network = ["network": "tailscale"]
 
     func open(_ home: URL, _ input: JSON, _ output: inout JSON) throws {
         if input["phase"] != nil {
-            let path = Bundle.main.bundleURL.appendingPathComponent("Frameworks/ConcordTsnet.framework/ConcordTsnet").path
-            setenv("CONCORD_TSNET_LIB", path, 1)
-            library = dlopen(path, RTLD_NOW | RTLD_LOCAL)
-            guard let library, let version = dlsym(library, "cts_abi_version") else { throw Failure("tsnet.load") }
-            let abi = unsafeBitCast(version, to: (@convention(c) () -> Int32).self)()
-            guard abi == 13 else { throw Failure("tsnet.abi") }
-            output["tsnetABI"] = abi
+            guard setenv("CONCORD_TSNET_LIB", path, 1) == 0 else { throw Failure("tsnet.env") }
+            if input["phase"] as? String != "resume" {
+                library = dlopen(path, RTLD_NOW | RTLD_LOCAL)
+                guard let library, let version = dlsym(library, "cts_abi_version") else { throw Failure("tsnet.load") }
+                let abi = unsafeBitCast(version, to: (@convention(c) () -> Int32).self)()
+                guard abi == 13 else { throw Failure("tsnet.abi") }
+                output["tsnetABI"] = abi
+            }
             if input["requireRoute"] != nil { output["loopbackLab"] = true }
         }
         guard concord_start(nil) == 0 else { throw Failure("core.start") }
@@ -89,6 +91,10 @@ private final class RPC {
                     output["joinMs"] = instant() - start
                     return id
                 }
+            case "onDemand":
+                guard input["benchmark"] as? Bool != true || input["phase"] as? String != "resume"
+                else { throw Failure("mesh.noDemand") }
+                try call("mesh.wake", network)
             case "needsLogin":
                 let login = (status["login"] as? JSON)?["state"] as? String
                 if !submitted, let key = input["authKey"] as? String,
@@ -112,6 +118,29 @@ private final class RPC {
         throw Failure(submitted ? "timeout.join" : "timeout.identity")
     }
 
+    func firstDemand(_ input: JSON, _ output: inout JSON) throws {
+        let peer = try validated(input, "peer"), ip = try validated(input, "ip")
+        let before = resources(), started = instant()
+        Thread.sleep(forTimeInterval: 4)
+        output["idle"] = try window(before, started)
+        output["stateBeforeDemand"] = try call("mesh.status", network)["state"]
+        if let handle = dlopen(path, RTLD_NOW | RTLD_NOLOAD) {
+            output["tsnetLoadedBeforeDemand"] = true
+            dlclose(handle)
+        } else {
+            output["tsnetLoadedBeforeDemand"] = false
+        }
+        let start = instant()
+        defer { output["firstDemandMs"] = instant() - start }
+        try lookup(peer, ip)
+    }
+
+    private func lookup(_ peer: String, _ ip: String) throws {
+        let dns = try call("dns.query", ["name": peer, "qtype": "A"])
+        guard (dns["answers"] as? [JSON])?.contains(where: { $0["data"] as? String == ip }) == true
+        else { throw Failure("peer.dns") }
+    }
+
     func checkPeer(_ input: JSON, _ socks: Int, _ output: inout JSON) throws {
         guard let peer = input["peer"] as? String, let ip = input["ip"] as? String else { throw Failure("peer.input") }
         let approval = PeerApproval(name: peer, ip: ip, route: input["requireRoute"] as? String)
@@ -125,9 +154,7 @@ private final class RPC {
             }
         }
         if approval.route != nil { output["routeClaimed"] = true }
-        let dns = try call("dns.query", ["name": peer, "qtype": "A"])
-        guard (dns["answers"] as? [JSON])?.contains(where: { $0["data"] as? String == ip }) == true
-        else { throw Failure("peer.dns") }
+        try lookup(peer, ip)
         output["magicDNS"] = true
         if let v6 = input["ipv6"] as? String {
             let answer = try call("dns.query", ["name": peer, "qtype": "AAAA"])
@@ -136,16 +163,88 @@ private final class RPC {
             else { throw Failure("peer.aaaa") }
             output["magicDNSv6"] = records.isEmpty ? "noData" : "matched"
         }
+        let benchmark = input["benchmark"] as? Bool == true
+        if benchmark && input["phase"] as? String == "join" { return }
         let ping: JSON = ["network": "tailscale", "addr": ip, "timeoutMs": 5000]
         if input["discoveryFirst"] as? Bool == true {
-            let before = try call("mesh.ping", ping)
-            output["pathBeforeTraffic"] = before["path"]
+            var before = try call("mesh.ping", ping)
             output["initialPingUs"] = before["latencyUs"]
+            if benchmark && before["path"] as? String == "relay" {
+                Thread.sleep(forTimeInterval: 1)
+                before = try call("mesh.ping", ping)
+            }
+            output["pathBeforeTraffic"] = before["path"]
         }
-        try routes(input, socks, &output)
+        if benchmark {
+            try echoes(ip, try portNumber(input, "port"), Int32(socks), &output)
+        } else {
+            try routes(input, socks, &output)
+        }
         let follow = try call("mesh.ping", ping)
         output["meshPath"] = follow["path"]
         output["pingUs"] = follow["latencyUs"]
+    }
+}
+
+private func window(_ before: Resources, _ started: Double, times: [Double] = []) throws -> JSON {
+    let duration = instant() - started, after = resources()
+    guard duration > 0, before.valid, after.valid, after.cpu >= before.cpu, after.wakeups >= before.wakeups
+    else { throw Failure("resources") }
+    let cpu = after.cpu - before.cpu, wakeups = after.wakeups - before.wakeups
+    var row: JSON = ["durationMs": duration, "footprintBytes": after.footprint, "cpuMs": cpu, "wakeups": wakeups,
+                     "cpuPct": cpu * 100 / duration, "wakeupsPerSec": Double(wakeups) * 1000 / duration]
+    guard !times.isEmpty else { return row }
+    let count = Double(times.count), rate = count * 1000 / duration
+    let sorted = times.sorted()
+    row["exchanges"] = times.count
+    row["exchangesPerSec"] = rate
+    row["cpuUsPerExchange"] = cpu * 1000 / count
+    row["mbps"] = rate * Double(ECHO_BYTES) * 8 / 1_000_000
+    row["p50Us"] = sorted[Int(ceil(count * 0.5)) - 1]
+    row["p99Us"] = sorted[Int(ceil(count * 0.99)) - 1]
+    return row
+}
+
+private func echoes(_ host: String, _ port: Int32, _ socks: Int32, _ output: inout JSON) throws {
+    let fd = echo_connect(host, port, socks)
+    guard fd >= 0 else { throw Failure("echo.connect") }
+    defer { close(fd) }
+    let token = UInt64.random(in: .min ... .max)
+    var sequence: UInt64 = 0
+    func exchange() throws {
+        sequence += 1
+        switch echo_block(fd, token, sequence) {
+        case ECHO_OK: return
+        case ECHO_TIMEOUT: throw Failure("timeout.echo")
+        case ECHO_PAYLOAD: throw Failure("echo.payload")
+        default: throw Failure("echo.transport")
+        }
+    }
+    for _ in 0..<5 { try exchange() }
+    output["warmupExchanges"] = sequence
+    for (mode, interval) in [("paced", 25.0), ("burst", 0.0)] {
+        var times = [Double](), maxLateness = 0.0, lastReply = 0.0
+        times.reserveCapacity(16384)
+        let before = resources(), started = instant()
+        repeat {
+            let begin = instant()
+            if interval > 0 {
+                maxLateness = max(maxLateness, begin - started - Double(times.count) * interval)
+            }
+            try exchange()
+            lastReply = instant()
+            times.append((lastReply - begin) * 1000)
+            if interval > 0 {
+                let left = started + Double(times.count) * interval - instant()
+                if left > 0 { Thread.sleep(forTimeInterval: left / 1000) }
+            }
+        } while instant() - started < 4000
+        var result = try window(before, started, times: times)
+        if interval > 0 {
+            result["maxLatenessMs"] = maxLateness
+            result["lastReplyMs"] = lastReply - started
+        }
+        output[mode] = result
     }
 }
 #endif
@@ -193,6 +292,7 @@ func simulator(_ input: JSON, _ output: inout JSON) throws {
     try body.write(to: path, options: .atomic)
     defer { try? FileManager.default.removeItem(at: path) }
     try rpc.call("config.apply", ["source": ["whole": ["path": path.path]]])
+    let beforeStart = resources(), engineStart = instant()
     try rpc.call("engine.start")
     var preserve = false
     defer {
@@ -203,6 +303,10 @@ func simulator(_ input: JSON, _ output: inout JSON) throws {
     }
     output["startMs"] = instant() - started
     if mesh {
+        if phase == "resume" && input["benchmark"] as? Bool == true {
+            output["engineStart"] = try window(beforeStart, engineStart)
+            try rpc.firstDemand(input, &output)
+        }
         let identity = try rpc.join(input, &output)
         if phase == "cleanup" { return }
         let file = home.appendingPathComponent("node-id")

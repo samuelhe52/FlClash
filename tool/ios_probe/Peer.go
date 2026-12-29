@@ -20,6 +20,7 @@ import (
 )
 
 type echoes struct {
+	benchmark                bool
 	accepted, received, sent atomic.Int32
 }
 
@@ -36,13 +37,24 @@ func (e *echoes) serve(ln net.Listener) {
 func (e *echoes) reply(c net.Conn) {
 	e.accepted.Add(1)
 	defer c.Close()
-	c.SetDeadline(time.Now().Add(5 * time.Second))
-	var nonce [24]byte
-	if _, err := io.ReadFull(c, nonce[:]); err == nil {
+	size, timeout := 24, 5*time.Second
+	if e.benchmark {
+		size, timeout = 4096, 30*time.Second
+	}
+	c.SetDeadline(time.Now().Add(timeout))
+	block := make([]byte, size)
+	for {
+		if _, err := io.ReadFull(c, block); err != nil {
+			return
+		}
 		e.received.Add(1)
-		if n, err := c.Write(nonce[:]); err == nil && n == len(nonce) {
-			e.sent.Add(1)
-			c.Read(nonce[:1])
+		if n, err := c.Write(block); err != nil || n != len(block) {
+			return
+		}
+		e.sent.Add(1)
+		if !e.benchmark {
+			c.Read(block[:1])
+			return
 		}
 	}
 }
@@ -51,6 +63,7 @@ func run() (success bool) {
 	input := bufio.NewReader(os.Stdin)
 	var cfg struct {
 		PeerAuthKey, ControlURL, LabSubnet, LabService string
+		Benchmark                                      bool
 	}
 	if json.NewDecoder(input).Decode(&cfg) != nil || cfg.PeerAuthKey == "" {
 		return false
@@ -93,6 +106,7 @@ func run() (success bool) {
 	}
 	defer ln.Close()
 	var localReplies, routedReplies echoes
+	localReplies.benchmark = cfg.Benchmark
 	go localReplies.serve(ln)
 	if cfg.LabSubnet != "" {
 		prefix, err := netip.ParsePrefix(cfg.LabSubnet)

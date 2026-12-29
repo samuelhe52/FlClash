@@ -45,10 +45,14 @@ def route_outcomes(row):
 def metrics(row):
     fields = ['download1Mbps', 'download4Mbps', 'upload1Mbps', 'upload4Mbps', 'readyMs',
               'startMs', 'recoveryMs', 'batteryPctPerHour', 'udpReadyMs', 'coldLost', 'udpFirstMs',
-              'tcpIPv4Ms', 'tcpIPv6Ms', 'tcpNameMs', 'initialPingUs', 'pingUs', 'joinMs']
+              'tcpIPv4Ms', 'tcpIPv6Ms', 'tcpNameMs', 'initialPingUs', 'pingUs', 'joinMs', 'firstDemandMs']
     if row['platform'] == 'simulator':
         fields += ['peakBytes', 'finalBytes', 'cpuMs', 'wakeups', 'memoryPressureEvents']
     data = {key: [row[key]] for key in fields if key in row}
+    if row.get('phase') == 'resume':
+        for mode in ('engineStart', 'idle', 'paced', 'burst'):
+            for field, value in row.get(mode, {}).items():
+                data[f'{mode}.{field}'] = [value]
     for s in row.get('samples', []):
         if s['status'] == 'ok' and s['kind'].startswith(('download', 'upload')):
             transfer = s['totalMs'] - s.get('resolveMs', 0) - s.get('connectMs', 0) - s.get('tlsMs', 0)
