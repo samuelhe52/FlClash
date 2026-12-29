@@ -7,6 +7,7 @@
 | 2026-12-29 | Engine and tailnet probes, signed-device experiment | `79fce8a6`, `b5c2f787`, `67d5918e` |
 | 2026-12-29 | Relay setting passed at launch in the lab | `361261fb` |
 | 2026-12-29 | Memory, watchdog and tailnet CPU investigations | No code change |
+| 2026-12-29 | [First samples on a physical iPhone](006-iphone-baseline.md) | No code change |
 
 ## Outcome & current state (as of 2026-12-29)
 
@@ -14,7 +15,7 @@ The app ships Concord's stock iOS limits. The probes are in `tool/ios_probe/`, w
 
 ## Evidence
 
-Everything here comes from an Apple silicon Mac running the iOS Simulator, with Concord `75f4014f`. It says nothing about battery use or the footprint of a real extension.
+Everything in this section comes from an Apple silicon Mac running the iOS Simulator, with Concord `75f4014f`. It says nothing about battery use or the footprint of a real extension.
 
 **Memory**, extension code without UI, replaying a profile shaped like the daily one (84 proxies, about 4,100 rules):
 
@@ -45,5 +46,5 @@ Without encryption, throughput was close.
 ## Open issues
 
 - **The app's own Core gets the extension's budget.** `CorePlugin` calls `concord_start(nil)`, which selects the stock 38 MiB threshold. At Concord `75f4014f`, `sync_watchdog` requires a running engine. The ordinary VPN-off path opens and configures the app Core without starting the engine, so the watchdog stays inactive during those proxy tests.
-- Measure the signed extension's footprint on a phone. Reconsider the budget if it regularly passes 32 MiB. The maintainer retained startup with the VPN in [005](005-always-on.md).
+- The [first iPhone samples](006-iphone-baseline.md) stayed below 21 MiB. Measure the signed extension under sustained load. Reconsider the budget if it regularly passes 32 MiB. The maintainer retained startup with the VPN in [005](005-always-on.md).
 - [003](003-shared-tx.md) records the outbound queue selected for the fork. Recheck burst CPU and latency when updating Go.
