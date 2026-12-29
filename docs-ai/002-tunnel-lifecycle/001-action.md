@@ -17,8 +17,8 @@ Implemented as planned. The native side is in `ios/PacketTunnel/` and `ios/Share
 
 - **Simulator.** Four real Core sessions across two processes passed, covering offline replay, authenticated IPC and DNS over an inherited descriptor. There was no system VPN.
 - **Tests.** `test/core/ios/backend_test.dart` covers Stop preempting a waiting Start and lost connections retiring their requests. `test/providers/ios_auto_run_test.dart` covers adopting a VPN started outside the app. `test/ios/TunnelTests.swift` covers plan mismatches and exclusive ownership.
-- **Physical iPhone.** The VPN started from the app and kept running for more than nine minutes. None of the other acceptance criteria has been checked on a device.
+- **Physical iPhone.** The VPN started from the app and kept running for more than nine minutes. The [host path check](002-host-path.md) later confirmed that the app saw Wi-Fi disconnect and reconnect without replacing the tunnel process. Sleep and the DNS and HTTPS recovery deadline remain unverified.
 
 ## Open issues
 
-- The app starts the extension before it idles its own Core, so both hold the same configuration for a moment. That is harmless only while neither opens a fixed port; see [003](../003-dns-and-routes/001-action.md#open-issues).
+- The app starts the extension before it idles its own Core, so both hold the same configuration for a moment. They must avoid binding the same fixed port. The [DNS decision](../003-dns-and-routes/000-plan.md#the-dns-listener) covers this overlap.

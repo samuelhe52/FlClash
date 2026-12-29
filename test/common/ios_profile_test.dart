@@ -410,6 +410,79 @@ rules:
   );
 
   composedTest(
+    'iOS clears only a proxy resolver pointing at the removed DNS listener',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('ios-dns');
+      addTearDown(() => dir.delete(recursive: true));
+      const proxy = 'proxy-server-nameserver';
+      const policy = 'proxy-server-nameserver-policy';
+      const self = ['127.0.0.1:5358'];
+      Future<Object?> composed(
+        Map<String, Object?> changes, {
+        Map<String, Object?> refreshed = const {},
+        ProfileOverrides overrides = const ProfileOverrides(),
+      }) async {
+        final dns = {
+          'enable': true,
+          'listen': '0.0.0.0:5358',
+          'nameserver': ['192.0.2.1'],
+          proxy: self,
+          ...changes,
+        };
+        final file = File('${dir.path}/source.yaml');
+        await file.writeAsString(yaml.encode({'dns': dns}));
+        final result = await composedByCore(
+          {
+            'dns': {...dns, ...refreshed},
+          },
+          [
+            ...await iosProxyDnsPatch(file.path, overrides),
+            ...recipePatchOf(
+              PatchInputs(
+                patchConfig: const PatchClashConfig(),
+                appendSystemDns: false,
+                defaultUA: 'test',
+                overrides: overrides,
+                os: 'ios',
+              ),
+            ),
+          ],
+        );
+        return (result['dns'] as Map)[proxy] ?? [];
+      }
+
+      const rulesOff = ProfileOverrides(
+        dns: Dns(respectRules: false),
+        dnsOverrideKeys: {DnsOverrideKey.respectRules},
+      );
+      const rulesOn = ProfileOverrides(
+        dns: Dns(respectRules: true),
+        dnsOverrideKeys: {DnsOverrideKey.respectRules},
+      );
+      const other = ['192.0.2.3'];
+      const both = [...self, ...other];
+
+      expect(await composed({}), isEmpty);
+      expect(await composed({proxy: 'udp://127.0.0.1:5358'}), isEmpty);
+      expect(
+        await composed({'respect-rules': true}, overrides: rulesOff),
+        isEmpty,
+      );
+      expect(await composed({'respect-rules': true}), self);
+      expect(await composed({}, overrides: rulesOn), self);
+      expect(
+        await composed({
+          policy: {'+.example.org': '192.0.2.4'},
+        }),
+        self,
+      );
+      expect(await composed({proxy: both}), both);
+      expect(await composed({'listen': '0.0.0.0:53'}), self);
+      expect(await composed({}, refreshed: {proxy: other}), other);
+    },
+  );
+
+  composedTest(
     'Concord composes generated YAML with one pair of exclusions and no duplicate rules',
     () async {
       final parsed = await _parse(_daily);

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -7,6 +8,7 @@ import 'package:yaml/yaml.dart' show YamlException, yamlWarningCallback;
 
 import 'app_localizations.dart';
 import 'exception.dart';
+import 'recipe.dart';
 import 'yaml.dart';
 
 const tailnetRealAddresses = ['+.tailscale.com', '+.tailscale.io'];
@@ -44,6 +46,64 @@ typedef IosProfile = ({
 });
 
 enum _Issue implements Exception { profile, node, reference }
+
+/// Resolves proxies through the profile's ordinary DNS group when their only
+/// resolver is the listener the iOS recipe removes (docs-ai 003.002).
+Future<List<PatchEntry>> iosProxyDnsPatch(
+  String source,
+  ProfileOverrides overrides,
+) async {
+  final dns = await compute(_selfResolvingDns, source);
+  if (dns == null) return const [];
+  final keys = overrides.dnsOverrideKeys;
+  final respectRules = keys.contains(DnsOverrideKey.respectRules)
+      ? overrides.dns.respectRules
+      : dns['respect-rules'] == true;
+  final policy = keys.contains(DnsOverrideKey.proxyServerNameserverPolicy)
+      ? overrides.dns.proxyServerNameserverPolicy
+      : dns['proxy-server-nameserver-policy'];
+  // The Core refuses either beside an empty proxy resolver list.
+  if (respectRules || (policy is Map && policy.isNotEmpty)) return const [];
+  const path = ['dns', 'proxy-server-nameserver'];
+  return [
+    PatchEntry.replace(
+      path,
+      const <String>[],
+      condition: PatchCondition.equals(path, dns[path.last]),
+    ),
+  ];
+}
+
+Map<String, Object?>? _selfResolvingDns(String path) {
+  final Object? root;
+  try {
+    final text = File(path).readAsStringSync();
+    if (!text.contains('proxy-server-nameserver') ||
+        !text.contains('127.0.0.1:')) {
+      return null;
+    }
+    yamlWarningCallback = (_, [_]) {};
+    root = loadPlainYaml(text);
+  } on FileSystemException {
+    return null;
+  } on FormatException {
+    return null;
+  }
+  if (root case {'dns': final Map<String, Object?> dns}) {
+    final server = switch (dns['proxy-server-nameserver']) {
+      [final String only] || final String only => only,
+      _ => null,
+    };
+    final port = RegExp(
+      r'^(?:0\.0\.0\.0|127\.0\.0\.1):(\d+)$',
+    ).firstMatch('${dns['listen']}')?[1];
+    if (port != null &&
+        (server == '127.0.0.1:$port' || server == 'udp://127.0.0.1:$port')) {
+      return dns;
+    }
+  }
+  return null;
+}
 
 Future<IosProfile> prepareIosProfile(Uint8List bytes) async {
   try {

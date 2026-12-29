@@ -40,3 +40,7 @@ The app applies a profile, Concord saves it as accepted, and the app publishes a
 - The VPN survives closing the app, and the app rejoins the same session with the right elapsed time.
 - A failed start leaves no active session, and the next start works.
 - After a path change or 30 minutes locked, the first DNS and HTTPS replies arrive within 10 seconds.
+
+## Amendments
+
+- 2026-12-29 · [When a host path update invalidates the dashboard](002-host-path.md)

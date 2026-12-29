@@ -20,6 +20,8 @@ typedef CoreMove = ({String? digest, bool sameCore});
 typedef RunningTunnel = ({DateTime since, String? options});
 
 class IosCore extends CoreBackend {
+  static const _dnsRetryDelay = Duration(milliseconds: 300);
+
   final IosTunnel _tunnel;
   final IosFrameChannel _frames;
   final Future<String> Function() _homePath;
@@ -192,15 +194,22 @@ class IosCore extends CoreBackend {
     );
   }
 
-  Future<void> _pushDns() async {
+  // The host reports a path once, so nothing else repeats a push that failed.
+  Future<void> _pushDns({bool retry = true}) async {
     if (_closing != null || _frames.generation == null || onTunnel) return;
+    var delivered = false;
     try {
-      await api.updateNetwork(dnsServers: await _tunnel.systemDns());
+      final servers = await _tunnel.systemDns();
+      await api.updateNetwork(dnsServers: servers);
+      delivered = servers.isNotEmpty;
     } catch (error) {
       commonPrint.log(
         'Local Core resolvers: ${compactError(error)}',
         logLevel: LogLevel.warning,
       );
+    }
+    if (!delivered && retry) {
+      Timer(_dnsRetryDelay, () => _queue.run(() => _pushDns(retry: false)));
     }
   }
 

@@ -8,6 +8,7 @@ final class CorePlugin {
     private let channel: FlutterMethodChannel
     private let vpn = TunnelController(appID: Bundle.main.bundleIdentifier ?? "")
     private let monitor = NWPathMonitor()
+    private var network = HostNetwork()
     private var observer: NSObjectProtocol?
     private let plans = Publisher()
 
@@ -87,11 +88,13 @@ final class CorePlugin {
             Task { @MainActor in await self?.report(connection) }
         }
         monitor.pathUpdateHandler = { [weak self] path in
-            let state = ["wifi": path.usesInterfaceType(.wifi) || path.availableInterfaces.contains { $0.type == .wifi },
-                         "vpn": path.usesInterfaceType(.other)]
-            Task { @MainActor in self?.channel.invokeMethod("network", arguments: state) }
+            let snapshot = HostNetwork.Path(path)
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.network.observe(snapshot) else { return }
+                self.channel.invokeMethod("network", arguments: ["wifi": snapshot.wifi, "vpn": snapshot.vpn])
+            }
         }
-        monitor.start(queue: .main)
+        monitor.start(queue: DispatchQueue(label: "host.path"))
     }
 
     private func report(_ connection: NEVPNConnection) async {

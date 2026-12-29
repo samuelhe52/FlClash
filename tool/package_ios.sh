@@ -48,7 +48,7 @@ case "$mode" in
       -target "$target" -sdk "$sdk" -import-objc-header ios/Shared/Concord.h ios/Shared/{TunnelPlan,Routes}.swift)
     xcrun --sdk iphonesimulator clang -target "$target" -isysroot "$sdk" -c ios/Shared/System.c -o "$frameworks/System.o"
     "${swift[@]}" ios/Shared/{Shared,TunnelController}.swift ios/PacketTunnel/{Uplink,Tailnet,IPCProtocol}.swift \
-      test/ios/TunnelTests.swift "$frameworks/System.o" -lresolv -o "$frameworks/TunnelTests"
+      ios/Host/HostNetwork.swift test/ios/TunnelTests.swift "$frameworks/System.o" -lresolv -o "$frameworks/TunnelTests"
     xcrun simctl spawn "$device" "$frameworks/TunnelTests"
     "${swift[@]}" -F "$frameworks" -framework ConcordCore -Xlinker -rpath -Xlinker "$frameworks" \
       ios/PacketTunnel/{CoreListener,CoreSession,IPCProtocol}.swift test/ios/SimulatorTunnel.swift \
