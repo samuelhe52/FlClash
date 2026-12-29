@@ -115,13 +115,20 @@ To commit from a linked worktree while others edit the main checkout:
 
 Submodules in a linked worktree:
 
-- A new worktree has empty submodules: `flutter pub get` fails without `plugins/prism_ui` and `flutter test` without
-  `concord`. Initialise each path in `.gitmodules` with
-  `git submodule update --init --reference <main checkout>/.git/modules/<name> <path>`, which borrows the main
-  checkout's objects. Without `--reference` the clone fetches the pinned commit from the remote and fails with
-  `not our ref` while that commit is unpushed; the failed attempt leaves `.git/worktrees/<worktree>/modules/<name>`
-  behind in the main checkout, and a retry fails the same way until that directory and the submodule's `.git` file
-  are removed.
+- A new worktree has empty submodules. `flutter pub get` needs `plugins/prism_ui`, and `flutter test` needs
+  `concord`. Set `main` to the original checkout path. Borrow its objects so unpushed pins are available, and
+  select the fork URL from this worktree's `.gitmodules` for this command only. The shared config may still
+  point to upstream.
+
+  ```sh
+  git -c "submodule.concord.url=$(git config -f .gitmodules --get submodule.concord.url)" \
+    submodule update --init --reference "$main/.git/modules/concord" -- concord
+  git submodule update --init --reference "$main/.git/modules/plugins/prism_ui" -- plugins/prism_ui
+  ```
+
+  A failed clone can leave a cached repository under `.git/worktrees/<worktree>/modules/<name>`. A retry with
+  `--reference` reuses that repository and may still fail with `not our ref` for an unpushed pin. For a
+  published Concord pin, `make submodules` synchronises the fork URL and handles the cached repository.
 - The submodule's git directory lives under `.git/worktrees/<worktree>/modules/`, so initialising leaves the main
   checkout alone. `git submodule deinit` does not: it deletes the `submodule.<name>` section from the `.git/config`
   every worktree shares, and the main checkout's submodules turn uninitialised. Never deinit in a linked worktree;
