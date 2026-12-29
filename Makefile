@@ -161,7 +161,7 @@ core-sent-config: ## Load the config each platform sends with concord -t
 core-gate: core-check core-test core-sent-config ## The full Concord gate: also deny, fuzz, release build and size budget
 	cd concord && $(CARGO) deny check
 	cd concord && $(CARGO) check --manifest-path fuzz/Cargo.toml
-	cd concord && CFLAGS="$(strip $(CFLAGS) -DNDEBUG)" CXXFLAGS="$(strip $(CXXFLAGS) -DNDEBUG)" \
+	cd concord && CFLAGS="$${CFLAGS:+$$CFLAGS }-DNDEBUG" CXXFLAGS="$${CXXFLAGS:+$$CXXFLAGS }-DNDEBUG" \
 		$(CARGO) build --release --locked -p concord-desktop
 	cd concord && $(CARGO) xtask check-size target/release/concord $(CORE_MAX_BYTES)
 
