@@ -513,7 +513,8 @@ Iterable<PatchEntry> _iosDnsEntries() {
   const mode = ['dns', 'fake-ip-filter-mode'];
   const filter = ['dns', 'fake-ip-filter'];
   return const [
-    // A suspended app cannot release a DNS listener when Control Center starts the tunnel.
+    // A suspended app cannot release a DNS listener when Control Center starts
+    // the tunnel (docs-ai 003).
     PatchEntry.delete(['dns', 'listen']),
     PatchEntry.delete(['dns', 'listen-routing-mark']),
     PatchEntry.fill(mode),

@@ -1,0 +1,24 @@
+# iOS fork decision records
+
+Why this fork's iOS port is built the way it is, and where it departs from upstream FlClash. Everything inherited from upstream is out of scope. Follow the [workflow](workflow.md) when adding or changing a record.
+
+Entries 001–005 were backfilled on 2026-12-29 from the fork's pull requests, commits, code comments and session logs. Their test results are the ones reported when the work was done; nothing was rerun for the backfill.
+
+| ID | Anchor date | Topic / plan | Status | Outcome |
+| --- | --- | --- | --- | --- |
+| 001 | 2026-12-29 | [Port iOS on top of upstream](001-ios-port/000-plan.md) | Implemented; proxied traffic fails on a physical iPhone | [Action](001-ios-port/001-action.md) |
+| 002 | 2026-12-29 | [Tunnel ownership and lifecycle](002-tunnel-lifecycle/000-plan.md) | Implemented; sleep and handoff untested on a device | [Action](002-tunnel-lifecycle/001-action.md) |
+| 003 | 2026-12-29 | [DNS and routes in the tunnel](003-dns-and-routes/000-plan.md) | Implemented; the DNS listener removal is under review | [Action](003-dns-and-routes/001-action.md) |
+| 004 | 2026-12-29 | [Tailscale identity and imported profiles](004-tailnet-identity/000-plan.md) | Implemented; untested on a device | [Action](004-tailnet-identity/001-action.md) |
+| 005 | 2026-12-29 | [Memory limits and performance](005-memory-and-performance/000-plan.md) | Implemented; Simulator evidence only | [Action](005-memory-and-performance/001-action.md) |
+
+## Find a decision
+
+| Question | Record |
+| --- | --- |
+| Why is a profile's `dns.listen` removed on iOS? | [003](003-dns-and-routes/000-plan.md#the-dns-listener) |
+| Why does nothing restart the VPN after iOS stops it? | [002](002-tunnel-lifecycle/000-plan.md) |
+| Why is there no JavaScript or HTTPS decryption on iOS? | [001](001-ios-port/000-plan.md) |
+| Why isn't the Tailscale auth key saved with the profile? | [004](004-tailnet-identity/000-plan.md) |
+| Why does Tailscale run even when nothing uses it? | [005](005-memory-and-performance/000-plan.md) |
+| What should be rechecked after merging upstream? | [001](001-ios-port/000-plan.md#upstream-seams) |

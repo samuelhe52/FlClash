@@ -170,7 +170,8 @@ class IosCore extends CoreBackend {
   }
 
   // A configured Core can own a DNS port even without engine.start. The
-  // fallback must never replace the accepted profile the extension replays.
+  // fallback must never replace the accepted profile the extension replays
+  // (docs-ai 002).
   Future<void> _idleApp() async {
     _idled = true;
     await api.init(home: join(await _homePath(), 'idle'));
