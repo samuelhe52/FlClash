@@ -40,7 +40,7 @@ enum Tailnet {
     static func routes(_ status: [String: Any]) throws -> Set<CIDR> {
         var routes = Set(try (status["pendingRoutes"] as? [String] ?? []).map(CIDR.init))
         guard status["state"] as? String == "running", let peers = status["peers"] as? [[String: Any]] else {
-            return routes
+            return routes // Keep traffic in the tunnel until the live map is confirmed (docs-ai 005.004).
         }
         for peer in peers {
             for route in peer["routes"] as? [String] ?? [] { routes.insert(try CIDR(route)) }

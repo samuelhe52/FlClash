@@ -453,9 +453,10 @@ Android and Windows targets. Never point cargo at another target directory, neve
 do not `cargo clean` a tree someone else is building. Release uses fat LTO, so build it only when its size or speed is
 the question. Run `cargo` with `CARGO_INCREMENTAL=0` and without a stale `all_proxy`.
 
-CI runs the `rust-core` job in `build.yaml`, and `concord/.github/workflows/ci.yaml` runs Concord's own gate inside the
-Concord repository, with its own `CORE_MAX_BYTES`. The first checks the public `concord-net/concord` submodule out into
-`concord/` without a token, and `upload` waits for it before publishing a release.
+The `rust-core` job in `build.yaml` checks the public Concord submodule out into `concord/` without a token.
+The `upload` job waits for it before publishing a release. In the Concord fork, PRs run the focused checks in
+`.github/workflows/fork.yaml`. Dispatch `.github/workflows/ci.yaml` there to run the full matrix with Concord's
+own `CORE_MAX_BYTES`.
 
 ## Changelog And Release
 
