@@ -101,7 +101,7 @@ class AppPath {
   }
 
   /// Open databases stay out of the App Group: iOS kills an app suspended
-  /// while it holds a file lock there.
+  /// while it holds a file lock there (docs-ai 002).
   Future<String> get _databaseDirPath async => Platform.isIOS
       ? (await getApplicationSupportDirectory()).path
       : await homeDirPath;

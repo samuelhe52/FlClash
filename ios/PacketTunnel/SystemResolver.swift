@@ -2,7 +2,7 @@ import Foundation
 import dnssd
 
 // DNS-SD in the extension uses the physical network, even when resolv.conf names the tunnel.
-// Core's connected IPv4 sockets cannot send to 127.0.0.1 in the extension.
+// Core's connected IPv4 sockets cannot send to 127.0.0.1 in the extension (docs-ai 003).
 final class SystemResolver: @unchecked Sendable {
     private static let timeout: TimeInterval = 5
     private static let maxMessage = 4096

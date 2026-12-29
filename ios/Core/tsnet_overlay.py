@@ -4,7 +4,8 @@ from pathlib import Path
 
 
 # tsnet has no OS resolver to read or reconfigure. Refusing its MagicDNS config
-# also prevents the signed-in node from publishing accepted subnet routes.
+# also prevents the signed-in node from publishing accepted subnet routes
+# (docs-ai 004).
 work = Path(sys.argv[1]).resolve()
 manager = Path('concord/vendor/tailscale/net/dns/manager.go').resolve()
 source = manager.read_text()

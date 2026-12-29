@@ -1,7 +1,14 @@
 import Foundation
 
 typealias JSON = [String: Any]
-let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+let documents: URL = {
+    #if targetEnvironment(simulator)
+    if let home = ProcessInfo.processInfo.environment["PROBE_HOME"] {
+        return URL(fileURLWithPath: home, isDirectory: true)
+    }
+    #endif
+    return FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+}()
 func instant() -> Double { ProcessInfo.processInfo.systemUptime * 1000 }
 
 struct Failure: Error {
@@ -194,7 +201,8 @@ func measured(_ body: (inout JSON) throws -> Void) -> JSON {
     let queue = DispatchQueue(label: "probe.footprint")
     let timer = DispatchSource.makeTimerSource(queue: queue)
     var peak = initial.footprint
-    timer.schedule(deadline: .now(), repeating: .milliseconds(100))
+    let samplePeak = p.environment["PROBE_ECHO"] != "1"
+    if samplePeak { timer.schedule(deadline: .now(), repeating: .milliseconds(100)) }
     timer.setEventHandler { peak = max(peak, resources().footprint) }
     timer.resume()
     var warnings = 0
@@ -211,7 +219,7 @@ func measured(_ body: (inout JSON) throws -> Void) -> JSON {
     #if targetEnvironment(simulator)
     timer.cancel()
     pressure.cancel()
-    row["peakBytes"] = queue.sync { max(peak, end.footprint) }
+    if samplePeak { row["peakBytes"] = queue.sync { max(peak, end.footprint) } }
     row["memoryPressureEvents"] = queue.sync { warnings }
     #endif
     row["finalBytes"] = end.footprint
