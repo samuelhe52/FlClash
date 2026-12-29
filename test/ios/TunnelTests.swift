@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import Network
 
 @main
 enum TunnelTests {
@@ -11,12 +12,13 @@ enum TunnelTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         try routes()
         try uplinks()
+        try hostNetwork()
         try revisions(home: directory)
         try exclusiveOwner(directory: directory)
         try handshake()
         try framing()
         try await requests()
-        print("7 native tunnel checks passed")
+        print("8 native network and tunnel checks passed")
     }
 
     private static func expect(_ condition: @autoclosure () throws -> Bool, line: UInt = #line) throws {
@@ -77,6 +79,24 @@ enum TunnelTests {
         try expect(state.observe(wifi) == true)
         try expect(state.observe(nil) == nil)
         try expect(state.observe(wifi) == false && !state.unavailable)
+    }
+
+    static func hostNetwork() throws {
+        func wifi(_ address: String = "192.0.2.10", gateway: NWEndpoint.Host = "192.0.2.1",
+                  dns: String = "192.0.2.1:53", online: Bool = true, vpn: Bool = true) -> HostNetwork.Path {
+            HostNetwork.Path(status: online ? .satisfied : .unsatisfied, wifi: true, vpn: vpn,
+                             interface: "en0", gateways: [.hostPort(host: gateway, port: .any)],
+                             addresses: [address], ipv4: true, ipv6: true, supportsDNS: true, resolvers: [dns])
+        }
+        var network = HostNetwork()
+        try expect(network.observe(wifi()))
+        try expect(!network.observe(wifi()))
+        try expect(network.observe(wifi(online: false)))
+        try expect(network.observe(wifi()))
+        try expect(network.observe(wifi(gateway: "192.0.2.2")))
+        try expect(network.observe(wifi("192.0.2.20", gateway: "192.0.2.2")))
+        try expect(network.observe(wifi("192.0.2.20", gateway: "192.0.2.2", vpn: false)))
+        try expect(network.observe(wifi("192.0.2.20", gateway: "192.0.2.2", dns: "192.0.2.3:53", vpn: false)))
     }
 
     static func revisions(home: URL) throws {

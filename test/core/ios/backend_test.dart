@@ -218,6 +218,23 @@ void main() {
     expect(core.running.value, isNull);
   });
 
+  test('reads the resolvers again when the first read has none', () async {
+    var reads = 0;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      return switch (call.method) {
+        'status' => 'disconnected',
+        'systemDns' => ++reads == 1 ? <String>[] : ['192.0.2.2:53'],
+        _ => null,
+      };
+    });
+
+    await core.start();
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+
+    verify(() => api.updateNetwork(dnsServers: ['192.0.2.2:53'])).called(1);
+    expect(reads, 2);
+  });
+
   test('starts on a tunnel that already runs', () async {
     running = true;
     await core.start();
