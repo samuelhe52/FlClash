@@ -46,10 +46,13 @@ setup: submodules pub-get ## Fetch submodules and Dart packages
 submodules: ## Update git submodules (Concord core, prism_ui)
 	git submodule init -- concord
 	git submodule sync -- concord
-	@cache=$$(git rev-parse --git-path modules/concord/config) && \
-	if [[ ! -e concord/.git && -f "$$cache" ]]; then \
+	@cache=$$(git rev-parse --git-path modules/concord) && \
+	if [[ ! -e concord/.git && -f "$$cache/config" ]]; then \
 		url=$$(git config --get submodule.concord.url) && \
-		git config --file "$$cache" remote.origin.url "$$url"; \
+		pin=$$(git rev-parse :concord) && \
+		git config --file "$$cache/config" remote.origin.url "$$url" && \
+		{ git --git-dir="$$cache" cat-file -e "$$pin" 2>/dev/null || \
+		  git --git-dir="$$cache" fetch --no-tags origin; }; \
 	fi
 	git submodule update --init --recursive
 

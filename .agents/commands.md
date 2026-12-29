@@ -10,8 +10,8 @@ mode build, the only kind a shared host may run.
 ## Building
 
 Use the setup target to register Concord and sync the fork URL. Git skips a deinitialized submodule during
-`submodule sync`, so the target also updates its cached origin before fetching. The upstream remote lacks fork-only
-commits. The Core requires `cargo` and the toolchain pinned in `concord/rust-toolchain.toml`.
+`submodule sync`, so the target also updates its cached origin. It fetches any missing pin from the fork before an older
+Git can choose the remote of a previously checked-out branch. The Core requires `cargo` and the toolchain pinned in `concord/rust-toolchain.toml`.
 
 ```bash
 make submodules
