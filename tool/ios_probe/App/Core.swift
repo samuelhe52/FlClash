@@ -91,10 +91,6 @@ private final class RPC {
                     output["joinMs"] = instant() - start
                     return id
                 }
-            case "onDemand":
-                guard input["benchmark"] as? Bool != true || input["phase"] as? String != "resume"
-                else { throw Failure("mesh.noDemand") }
-                try call("mesh.wake", network)
             case "needsLogin":
                 let login = (status["login"] as? JSON)?["state"] as? String
                 if !submitted, let key = input["authKey"] as? String,

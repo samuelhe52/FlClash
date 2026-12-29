@@ -17,4 +17,4 @@ If the `docs-ai` skill is unavailable, follow the rules above and use the existi
 1. Read the index and any record cited near the code. Share the relevant record numbers when delegating.
 2. For an extension, write the next numbered amendment in the existing directory. Append a dated link to its plan. Mark a reversed decision as superseded with a link and keep its original rationale.
 3. For a new decision that changes the overall design, create the next numbered directory and `000-plan.md` before coding. Add `001-action.md` on completion, update the plan status and link the entry from the index.
-4. Explain the constraint, the trade-off, evidence and open issues. Where an edit could undo the decision, add the reason to a code comment with a pointer such as `(docs-ai 005.004)`. Commit the record with the change.
+4. Explain the constraint, the trade-off, evidence and open issues. Where an edit could undo the decision, add the reason to a code comment with a pointer such as `(docs-ai 005.003)`. Commit the record with the change.

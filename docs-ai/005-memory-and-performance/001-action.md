@@ -45,5 +45,5 @@ Without encryption, throughput was close.
 ## Open issues
 
 - **The app's own Core gets the extension's budget.** `CorePlugin` calls `concord_start(nil)`, which selects the stock 38 MiB threshold. At Concord `75f4014f`, `sync_watchdog` requires a running engine. The ordinary VPN-off path opens and configures the app Core without starting the engine, so the watchdog stays inactive during those proxy tests.
-- Measure the signed extension's footprint on a phone. Reconsider the budget if it regularly passes 32 MiB. The startup decision changed separately in [004](004-on-demand.md).
+- Measure the signed extension's footprint on a phone. Reconsider the budget if it regularly passes 32 MiB. The maintainer retained startup with the VPN in [005](005-always-on.md).
 - [003](003-shared-tx.md) records the outbound queue selected for the fork. Recheck burst CPU and latency when updating Go.

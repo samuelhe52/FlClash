@@ -20,7 +20,7 @@ Entries 001–005 were backfilled on 2026-12-29 from the fork's pull requests, c
 | Why does nothing restart the VPN after iOS stops it? | [002](002-tunnel-lifecycle/000-plan.md) |
 | Why is there no JavaScript or HTTPS decryption on iOS? | [001](001-ios-port/000-plan.md) |
 | Why isn't the Tailscale auth key saved with the profile? | [004](004-tailnet-identity/000-plan.md) |
-| When does Tailscale start? | [005.004](005-memory-and-performance/004-on-demand.md) |
+| When does Tailscale start? | [005.005](005-memory-and-performance/005-always-on.md) |
 | Why do we maintain a Concord fork? | [001.002](001-ios-port/002-concord-fork.md) |
 | How do we compare tailnet wakeups and burst CPU? | [005.002](005-memory-and-performance/002-tailnet-lab.md) |
 | What should be rechecked after merging upstream? | [001](001-ios-port/000-plan.md#upstream-seams) |
