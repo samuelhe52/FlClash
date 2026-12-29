@@ -18,15 +18,6 @@ compose:
       path: "/log-level"
       value: "debug"
     - op: "replace"
-      path: "/keep-alive-interval"
-      value: 20
-    - op: "replace"
-      path: "/keep-alive-idle"
-      value: 25
-    - op: "replace"
-      path: "/disable-keep-alive"
-      value: true
-    - op: "replace"
       path: "/routing-mark"
       value: 0
     - op: "replace"

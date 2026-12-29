@@ -201,6 +201,27 @@ rules: ["DOMAIN-SUFFIX,ts.net,Work"]
     },
   );
 
+  composedTest('iOS leaves TCP keep-alive to the profile or Core', () async {
+    const desktop = PatchClashConfig(disableKeepAlive: true);
+    final defaults = await composedWithPatch(
+      {},
+      os: 'ios',
+      patchConfig: desktop,
+    );
+    expect(defaults['disable-keep-alive'], isFalse);
+    expect(defaults['keep-alive-idle'], 0);
+    expect(defaults['keep-alive-interval'], 0);
+
+    final profile = await composedWithPatch({
+      'disable-keep-alive': true,
+      'keep-alive-idle': 120,
+      'keep-alive-interval': 45,
+    }, os: 'ios');
+    expect(profile['disable-keep-alive'], isTrue);
+    expect(profile['keep-alive-idle'], 120);
+    expect(profile['keep-alive-interval'], 45);
+  });
+
   test(
     'a profile listener cannot survive iOS DNS overrides or displace tunnel DNS',
     () {

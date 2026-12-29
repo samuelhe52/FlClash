@@ -318,11 +318,13 @@ Iterable<PatchEntry> _generalEntries(PatchInputs data, String os) {
     },
     ..._replaceEach(const [], config.generalOverrideJson),
     PatchEntry.replace(['log-level'], config.logLevel.name),
-    PatchEntry.replace(['keep-alive-interval'], config.keepAliveInterval),
-    PatchEntry.replace(['keep-alive-idle'], config.keepAliveIdle),
-    PatchEntry.replace([
-      'disable-keep-alive',
-    ], os == 'ios' || config.disableKeepAlive),
+    // iOS follows the profile or Concord's 300/75 s socket defaults, not
+    // the desktop controls stored in a backup (docs-ai 005.007).
+    if (os != 'ios') ...[
+      PatchEntry.replace(['keep-alive-interval'], config.keepAliveInterval),
+      PatchEntry.replace(['keep-alive-idle'], config.keepAliveIdle),
+      PatchEntry.replace(['disable-keep-alive'], config.disableKeepAlive),
+    ],
     PatchEntry.replace(['routing-mark'], outboundRows ? config.routingMark : 0),
     ..._replaceEach(
       const [],

@@ -11,7 +11,7 @@ reports through `concord -t`, not this table.
 | --- | --- | --- | --- | --- |
 | `allow-lan` | general | android, ios, macos, windows, linux | T0 | `false` |
 | `authentication` | network | android, ios, macos, windows, linux | T0 | `[]` |
-| `disable-keep-alive` | general | android, ios, macos, windows, linux | T0 | `false` |
+| `disable-keep-alive` | general | android, macos, windows, linux | T0 | `false` |
 | `dns.cache-algorithm` | DNS override | android, ios, macos, windows, linux | T1 | `""` |
 | `dns.cache-max-size` | DNS override | android, ios, macos, windows, linux | T1 | `0` |
 | `dns.default-nameserver` | DNS override | android, ios, macos, windows, linux | T0 | `["114.114.114.114","223.5.5.5","8.8.8.8","1.0.0.1"]` |
@@ -53,8 +53,8 @@ reports through `concord -t`, not this table.
 | `hosts` | general | android, ios, macos, windows, linux | T0 |  |
 | `interface-name` | general | android, ios, macos, windows, linux | T0 | `""` |
 | `ipv6` | general | android, ios, macos, windows, linux | T0 | `true` |
-| `keep-alive-idle` | general | android, ios, macos, windows, linux | T0 | `0` |
-| `keep-alive-interval` | general | android, ios, macos, windows, linux | T0 | `0` |
+| `keep-alive-idle` | general | android, macos, windows, linux | T0 | `0` |
+| `keep-alive-interval` | general | android, macos, windows, linux | T0 | `0` |
 | `log-level` | general | android, ios, macos, windows, linux | T0 | `"info"` |
 | `mesh` | Tailscale | android, ios, macos, windows, linux | T1 |  |
 | `mitm` | MITM | android, macos, windows, linux | T0 |  |

@@ -41,3 +41,4 @@ Concord `75f4014f` on iOS, stock settings:
 - 2026-12-29 · [Start eligible iOS nodes on demand](004-on-demand.md)
 - 2026-12-29 · [Keep Tailscale running with the VPN](005-always-on.md)
 - 2026-12-29 · [iPhone baseline before the shared transmit queue](006-iphone-baseline.md)
+- 2026-12-29 · [TCP keep-alive defaults and idle traffic](007-tcp-keep-alive.md)

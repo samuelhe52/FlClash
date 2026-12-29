@@ -291,7 +291,7 @@ void main() {
       },
     );
 
-    composedTest('outbound settings start at the core defaults', () async {
+    composedTest('Linux applies the app outbound settings', () async {
       final config = await composedWithPatch({'routing-mark': 1}, os: 'linux');
 
       expect(config['keep-alive-idle'], 15);
