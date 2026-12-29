@@ -9,11 +9,12 @@ mode build, the only kind a shared host may run.
 
 ## Building
 
-Sync the Concord URL before updating submodules. Existing checkouts can still point to the upstream repository,
-which lacks fork-only commits. The Core is Concord in the `concord/` submodule, which needs `cargo` and
-the toolchain pinned in `concord/rust-toolchain.toml`.
+Register Concord first so the URL sync also covers a submodule cloned separately in a worktree. Existing checkouts
+can still point to upstream, which lacks fork-only commits. The Core requires `cargo` and the toolchain pinned in
+`concord/rust-toolchain.toml`.
 
 ```bash
+git submodule init -- concord
 git submodule sync -- concord
 git submodule update --init --recursive
 ```
