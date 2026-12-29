@@ -103,6 +103,31 @@ From a computer, the same works over adb:
 adb shell am start -a com.follow.clash.action.TOGGLE
 ```
 
+### iOS profiles
+
+**Tunnel settings.** In this fork's iOS build, the VPN uses **Tools → Network → TUN** for all profiles. It ignores
+the YAML `tun` section. If a subscription needs a particular MTU, TCP congestion control, or routes to include or
+exclude, set them there. Tap the restart banner to apply changes to a running VPN. The iOS default MTU is `1500`;
+entering `9000` also selects that default.
+
+**Tailscale.** FlClash joins the device to a tailnet rather than treating Tailscale as a selectable Mihomo proxy.
+Sign in under **Tools → Tailscale**, or import one persistent `type: tailscale` node with UDP enabled.
+If you specify `control-url`, use HTTPS. Settings you approve apply across profiles. FlClash removes the auth key
+before saving the profile.
+
+Only these rule forms may refer to the imported node (`HomeNet` in this example):
+
+```yaml
+rules:
+  - DOMAIN-SUFFIX,ts.net,HomeNet
+  - IP-CIDR,100.64.0.0/10,HomeNet,no-resolve
+  - IP-CIDR6,fd7a:115c:a1e0::/48,HomeNet,no-resolve
+```
+
+Other rules can stay if they don't reference the node. FlClash rejects the import if another rule, a proxy group
+or a DNS setting uses the node. In that case, remove the node and its references from a copy of the profile,
+import the copy, then sign in through the app. This won't recreate custom routes to that node.
+
 ## Build from source
 
 You need [Flutter](https://docs.flutter.dev/get-started/install) 3.50 (release builds use 3.50.3),

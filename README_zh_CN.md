@@ -95,6 +95,28 @@ com.follow.clash.action.TOGGLE
 adb shell am start -a com.follow.clash.action.TOGGLE
 ```
 
+### iOS 配置
+
+**虚拟网卡。** 本分支的 iOS 版对所有配置统一使用 **工具 → 网络 → 虚拟网卡** 中的设置，忽略 YAML 里的 `tun` 段。
+如果订阅对 MTU、TCP 拥塞控制、路由地址或排除路由地址有要求，请在这里设置。VPN 运行期间，点按重启提示即可让更改生效。
+iOS 默认 MTU 为 `1500`，输入 `9000` 也会使用这个默认值。
+
+**Tailscale。** FlClash 让设备加入 Tailscale 网络，不把它当作可供选择的 Mihomo 代理。
+你可以在 **工具 → Tailscale** 中登录，也可以导入一个启用了 UDP 的 `type: tailscale` 持久节点。
+如果指定 `control-url`，请使用 HTTPS。确认启用后，Tailscale 设置对所有配置生效。FlClash 会在保存配置前移除授权密钥。
+
+只有以下三种写法的规则可以引用导入的节点（示例中的节点名为 `HomeNet`）：
+
+```yaml
+rules:
+  - DOMAIN-SUFFIX,ts.net,HomeNet
+  - IP-CIDR,100.64.0.0/10,HomeNet,no-resolve
+  - IP-CIDR6,fd7a:115c:a1e0::/48,HomeNet,no-resolve
+```
+
+不引用该节点的其他规则可以保留。如果其他规则、代理组或 DNS 设置引用了该节点，FlClash 会拒绝导入。
+此时可以复制一份配置，删除副本中的节点及其所有引用，再导入副本并在应用内登录。这样不会恢复原先指向该节点的自定义路由。
+
 ## 从源码构建
 
 需要 [Flutter](https://docs.flutter.dev/get-started/install) 3.50（正式版构建使用 3.50.3）、[Go](https://go.dev/dl/) 1.27，

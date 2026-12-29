@@ -8,7 +8,7 @@
 
 ## Background
 
-The maintainer's daily profile is generated YAML: a subscription plus a Mihomo proxy of type `tailscale`, with an auth key and three routing rules. Concord ignores that proxy type and runs Tailscale through its own `mesh` setting, which only the app may enable. iOS also can't run a second VPN beside FlClash, so the tailnet has to work inside it.
+The maintainer's daily profile is generated YAML: a subscription plus a Mihomo proxy of type `tailscale`, with an auth key and three routing rules. Concord [sets that proxy aside with a warning](003-mihomo-import.md) and runs Tailscale through its own `mesh` setting, which FlClash manages. iOS also can't run a second VPN beside FlClash, so the tailnet has to work inside it.
 
 The maintainer asked for both paths: import the generated YAML, or sign in from the app with a chosen device name.
 
@@ -42,3 +42,4 @@ All are implementation choices unless marked.
 ## Amendments
 
 - 2026-12-29 · [Exclude standalone process rules from the iOS runtime configuration](002-process-rules.md)
+- 2026-12-29 · [What the Mihomo Tailscale importer can convert](003-mihomo-import.md)

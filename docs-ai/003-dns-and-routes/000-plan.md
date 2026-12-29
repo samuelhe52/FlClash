@@ -39,3 +39,4 @@ On a physical iPhone: proxied HTTPS and UDP use the expected exit, no DNS or IPv
 ## Amendments
 
 - 2026-12-29 — [Resolve a proxy through the profile’s own DNS on iOS](002-proxy-dns.md).
+- 2026-12-29 — [Use app settings for the iOS tunnel across profiles](003-tunnel-settings.md).
