@@ -8,7 +8,13 @@ Concord fork PR 1 keeps the packet data in a bounded queue. Only a parked reader
 
 A notification conveys no ownership of a packet. A delayed producer can signal after the reader consumed its batch and parked again. The reader must recheck the published cursor after every wake. The delayed-wake regression exercises this ordering.
 
-The iOS host wraps the Go archive in a dynamic framework. The loader requires both `cts_start_tx_v1` and `cts_wake_tx_v1` for this path. An older ABI 13 library retains the original send path. Verify both exports after a packaging change and repeat [the paired comparison](002-tailnet-lab.md). The earlier relay prototype improved paced traffic but cost 16% more CPU in bursts.
+## Platform scope
+
+**Only iOS production builds use shared TX.** In `concord/crates/tsnet/src/lib.rs`, Rust probes for `cts_start_tx_v1` and `cts_wake_tx_v1` on Apple targets. Go builds both exports only with `ios || ctstest` in `concord/crates/tsnet/go/tx_shared.go`. The test tag lets other hosts exercise the reader. A normal macOS build lacks the exports and falls back to `cts_send`. Android, Linux and Windows use `cts_send` without probing.
+
+The fork records no explicit reason for choosing iOS alone. The [Simulator comparison](#simulator-comparison) and [iPhone samples](006-iphone-baseline.md) cover only iOS. They establish neither a benefit elsewhere nor a technical requirement for iOS.
+
+The iOS host wraps the Go archive in a dynamic framework. Verify both exports after packaging changes: if either is missing, the loader uses `cts_send`, as it does with an older ABI 13 library. Before enabling another target, verify that its packaged build selects shared TX and repeat the [paired comparison](002-tailnet-lab.md) there. Check paced wakeups and tail latency alongside burst CPU and throughput. An earlier relay prototype reduced paced wakeups but cost 16% more CPU in bursts.
 
 ## Simulator comparison
 

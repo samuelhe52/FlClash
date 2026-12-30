@@ -24,4 +24,5 @@ Entries 001–005 were backfilled on 2026-12-29 from the fork's pull requests, c
 | When does Tailscale start? | [005.005](005-memory-and-performance/005-always-on.md) |
 | Why do we maintain a Concord fork? | [001.002](001-ios-port/002-concord-fork.md) |
 | How do we compare tailnet wakeups and burst CPU? | [005.002](005-memory-and-performance/002-tailnet-lab.md) |
+| Does the Tailscale wakeup optimization also run on macOS? | [005.003](005-memory-and-performance/003-shared-tx.md#platform-scope) |
 | What should be rechecked after merging upstream? | [001](001-ios-port/000-plan.md#upstream-seams) |
